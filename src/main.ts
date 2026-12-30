@@ -20,6 +20,7 @@ Commands
       <transaction> is base64 XDR
       --hash              <transaction> is the hash of a recent transaction. The RPC server gets it
       --descriptors <dir> Use the label files in this folder
+      --reviews <dir>     Use the review files in this folder (defaults to sibling reviews/)
       --locale <file>     Use this phrase pack
       --json              Print the view for other tools
 
@@ -66,7 +67,10 @@ async function run(args: string[]): Promise<number> {
     case "show": {
       const { values, positionals } = readArguments({
         args: rest, allowPositionals: true,
-        options: { ...NETWORK, descriptors: { type: "string" }, locale: { type: "string" }, json: { type: "boolean" }, hash: { type: "boolean" } },
+        options: {
+          ...NETWORK, descriptors: { type: "string" }, reviews: { type: "string" }, locale: { type: "string" },
+          json: { type: "boolean" }, hash: { type: "boolean" },
+        },
       });
       const [input, ...more] = positionals;
       if (input === undefined || more.length > 0) throw new UsageError("Give one transaction.");

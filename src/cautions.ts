@@ -1,24 +1,51 @@
-// Scaffold for CLI-7, CLI-9 and CLI-19. Not connected. No behaviour yet.
-// Task: https://github.com/stellar-readback/readback-cli/blob/main/ROADMAP.md#m1-correct-and-honest-results
-// What belongs here: the facts that a person must know about a call. This file has the decision, not the text.
-// The text is in `src/messages.ts`. `readback-web` has its own cautions in `lib/present.ts`: the two must agree.
+import { MuxedAccount, StrKey } from "@stellar/stellar-sdk";
+import type { InvocationView } from "stellar-readback";
 
-/** CLI-9. It needs the address at `auth` from core (CORE-8). */
+/** Who approves a described call, compared against the operation source (CLI-9). */
 export type Payer =
   /** The address that approves is the source of the operation. */
   | { kind: "source" }
   | { kind: "different"; payer: string; source: string }
-  /** The rule has no `auth`. Do not say who pays. */
+  /** The rule has no `auth`, or there is no operation source to compare against. */
   | { kind: "not_known" };
 
 export type Caution =
   | { kind: "payer"; payer: string; source: string }
-  /**
-   * CLI-9. Open question: a receiver that is not the source is normal in a transfer. The CLI does not know which
-   * label means "receiver". Does the label file need a mark for this field? That changes the standard form.
-   */
-  | { kind: "receiver"; receiver: string; source: string }
-  /** CLI-7. The numbers come from core (CORE-4 and CORE-5). Each number is more than 0. */
   | { kind: "unshown_members" | "unshown_items" | "omitted_parameters"; count: number }
-  /** CLI-19. The web task (WEB-23) decides the rules. `label` is the label of the field. */
+  /** Planned for CLI-19 (depends on WEB-23). */
   | { kind: "extreme_value"; fact: "zero" | "no_practical_limit" | "in_the_past"; label: string };
+
+function baseAccount(address: string): string {
+  if (StrKey.isValidMed25519PublicKey(address)) {
+    return MuxedAccount.fromAddress(address, "0").baseAccount().accountId();
+  }
+  return address;
+}
+
+/** Compares `view.authAddress` with the operation source. Never guesses when `auth` is absent. */
+export function payerOf(view: InvocationView, operationSource?: string): Payer {
+  if (!view.described || view.authAddress === undefined || operationSource === undefined) {
+    return { kind: "not_known" };
+  }
+  if (baseAccount(view.authAddress) === baseAccount(operationSource)) return { kind: "source" };
+  return { kind: "different", payer: view.authAddress, source: operationSource };
+}
+
+/** Computes all cautions and accurate gap counts for one described call (CLI-7, CLI-9). */
+export function callCautions(view: InvocationView, operationSource?: string): Caution[] {
+  if (!view.described) return [];
+  const cautions: Caution[] = [];
+  const payer = payerOf(view, operationSource);
+  if (payer.kind === "different") {
+    cautions.push({ kind: "payer", payer: payer.payer, source: payer.source });
+  }
+  const unlabelledParams = view.omitted - (view.outsideFields ?? 0);
+  if (unlabelledParams > 0) cautions.push({ kind: "omitted_parameters", count: unlabelledParams });
+  if (view.unshownMembers !== undefined && view.unshownMembers > 0) {
+    cautions.push({ kind: "unshown_members", count: view.unshownMembers });
+  }
+  if (view.unshownItems !== undefined && view.unshownItems > 0) {
+    cautions.push({ kind: "unshown_items", count: view.unshownItems });
+  }
+  return cautions;
+}

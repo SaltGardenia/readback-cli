@@ -3,9 +3,11 @@ import {
   readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence, type TransactionView,
 } from "stellar-readback";
 import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
+import { callCautions } from "./cautions.ts";
 import { jsonFiles, readText } from "./files.ts";
-import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { chooseNetwork, type Network, type NetworkOptions, verifyNetwork } from "./network.ts";
 import { readPack } from "./phrase-pack.ts";
+import { findLabelSource, readReviews, type Review } from "./reviews.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
 function loadDescriptors(folder: string | undefined): Map<string, string> {
@@ -25,36 +27,69 @@ function loadDescriptors(folder: string | undefined): Map<string, string> {
   return found;
 }
 
-/** Records the first network error, because core shows a contract that it cannot read as raw. */
-function watch(resolver: Resolver): { resolver: Resolver; error: () => unknown } {
+/**
+ * Wraps the resolver to verify `--rpc-url` network once on first RPC use (CLI-11),
+ * record Wasm hashes for review lookups (CLI-10), and capture the first RPC error
+ * so `show` can still print the raw call alongside the network error (CLI-5).
+ */
+function watch(
+  resolver: Resolver, network: Network, options: NetworkOptions,
+): { resolver: Resolver; hashes: Map<string, string>; error: () => unknown } {
   let first: unknown;
+  let verified: Promise<void> | undefined;
+  const hashes = new Map<string, string>();
+  const ensureNetwork = (): Promise<void> => {
+    verified ??= verifyNetwork(network, options);
+    return verified;
+  };
   return {
+    hashes,
     error: () => first,
     resolver: {
-      contract: (id) => resolver.contract(id).catch((error: unknown) => {
-        first ??= error;
-        throw error;
-      }),
-      token: (id) => resolver.token(id),
+      contract: async (id) => {
+        try {
+          await ensureNetwork();
+          const info = await resolver.contract(id);
+          if (info.kind === "wasm") hashes.set(id, info.wasmHash);
+          return info;
+        } catch (error: unknown) {
+          first ??= error;
+          throw error;
+        }
+      },
+      token: async (id) => {
+        await ensureNetwork();
+        return resolver.token(id);
+      },
     },
   };
 }
 
 class Printer {
   private readonly pack: PhrasePack;
-  constructor(pack: PhrasePack) {
+  private readonly reviews: ReadonlyMap<string, Review>;
+  private readonly hashes: ReadonlyMap<string, string>;
+
+  constructor(pack: PhrasePack, reviews: ReadonlyMap<string, Review>, hashes: ReadonlyMap<string, string>) {
     this.pack = pack;
+    this.reviews = reviews;
+    this.hashes = hashes;
   }
 
   private rows(lines: Line[], indent: string, translate: boolean): void {
     const label = (l: Line): string => clean((translate && Object.hasOwn(this.pack.labels, l.label) ? this.pack.labels[l.label] : undefined) ?? l.label);
     const width = Math.max(0, ...lines.map((l) => label(l).length));
     for (const line of lines) {
-      out(`${indent}${label(line).padEnd(width)}  ${clean(line.value)}${line.unverified ? "  (unverified: the token contract gives this name and scale)" : ""}`);
+      const noteText = line.unverified
+        ? `  (unverified: the token contract gives this name and scale${line.tokenContract === undefined ? "" : `; token contract ${clean(line.tokenContract)}`})`
+        : line.tokenFailed
+          ? "  (token scale could not be read from the network)"
+          : "";
+      out(`${indent}${label(line).padEnd(width)}  ${clean(line.value)}${noteText}`);
     }
   }
 
-  call(view: InvocationView, indent: string): void {
+  call(view: InvocationView, indent: string, operationSource?: string): void {
     out(`${indent}${clean(toSentence(view, this.pack))}`);
     const inner = `${indent}  `;
     this.rows([
@@ -63,8 +98,32 @@ class Printer {
       { label: "Function", value: view.functionName },
       ...(view.described ? view.fields.map((f) => ({ ...f, label: (Object.hasOwn(this.pack.labels, f.label) ? this.pack.labels[f.label] : undefined) ?? f.label })) : []),
     ], inner, false);
-    if (view.described && view.omitted > 0) out(`${inner}+${view.omitted} more in the raw call`);
-    if (view.described && view.unshownItems !== undefined) out(`${inner}CAUTION: ${view.unshownItems} list items have no label. Read them in the raw call.`);
+    if (view.described) {
+      const source = findLabelSource(view.contract, this.hashes.get(view.contract), this.reviews);
+      if (source.kind === "listed") {
+        out(clean(`${inner}Labels: ${source.name}.${source.status === "draft" ? " Draft: no person has reviewed them." : ""}`));
+      } else if (source.kind === "same_code") {
+        out(clean(`${inner}CAUTION: These labels were written for another contract with the same code.${source.status === "draft" ? " Draft: no person has reviewed them." : ""}`));
+      }
+      for (const caution of callCautions(view, operationSource)) {
+        switch (caution.kind) {
+          case "payer":
+            out(clean(`${inner}CAUTION: This call approves spending from ${caution.payer}, not the transaction account ${caution.source}.`));
+            break;
+          case "omitted_parameters":
+            out(`${inner}+${caution.count} more in the raw call`);
+            break;
+          case "unshown_members":
+            out(`${inner}CAUTION: ${caution.count} struct or tuple ${caution.count === 1 ? "member has" : "members have"} no label. Read ${caution.count === 1 ? "it" : "them"} in the raw call.`);
+            break;
+          case "unshown_items":
+            out(`${inner}CAUTION: ${caution.count} list ${caution.count === 1 ? "item has" : "items have"} no label. Read ${caution.count === 1 ? "it" : "them"} in the raw call.`);
+            break;
+          case "extreme_value":
+            break;
+        }
+      }
+    }
     out(`${inner}Raw call`);
     this.rows(view.raw, `${inner}  `, false);
   }
@@ -91,7 +150,7 @@ class Printer {
     if (view.feeSource !== undefined) out(`Fee paid by ${clean(view.feeSource)}`);
     for (const op of view.operations) {
       out("", `Operation ${op.index + 1}: ${op.type}${op.source === null ? "" : ` from ${clean(op.source)}`}`);
-      if (op.invocation) this.call(op.invocation, "  ");
+      if (op.invocation) this.call(op.invocation, "  ", op.source ?? view.source);
       if (op.note !== undefined) out(`  ${op.note}`);
       if (op.raw) this.rows(op.raw, "    ", false);
       for (const entry of op.auth) {
@@ -104,7 +163,8 @@ class Printer {
 }
 
 export async function show(
-  input: string, options: NetworkOptions & { descriptors?: string; locale?: string; json?: boolean; hash?: boolean },
+  input: string,
+  options: NetworkOptions & { descriptors?: string; reviews?: string; locale?: string; json?: boolean; hash?: boolean },
 ): Promise<number> {
   const text = input.trim();
   // A raw private key can have the same form as a hash. Thus nothing is sent before the person says that it is a hash.
@@ -117,18 +177,24 @@ export async function show(
   const network = chooseNetwork(options);
   const pack = options.locale === undefined ? en : readPack(options.locale);
   const descriptors = loadDescriptors(options.descriptors);
+  const reviews = readReviews(options.reviews, options.descriptors);
 
   let envelope = text;
   let asOfLedger: number | undefined;
   let failed = false;
   if (isHash) {
+    await verifyNetwork(network, options);
     const found = await findTransaction(network, text);
     if (found.status === "not_found") throw new UsageError("The RPC server does not have this transaction. It keeps only some days of history.");
     envelope = found.envelopeXdr;
     asOfLedger = found.ledger;
     failed = !found.successful;
   }
-  const { resolver, error } = watch(createRpcResolver({ ...network, ...(asOfLedger === undefined ? {} : { asOfLedger }) }));
+  const { resolver, hashes, error } = watch(
+    createRpcResolver({ ...network, ...(asOfLedger === undefined ? {} : { asOfLedger }) }),
+    network,
+    options,
+  );
   const ctx: ReadContext = {
     networkPassphrase: network.networkPassphrase,
     resolver,
@@ -147,7 +213,9 @@ export async function show(
       throw second instanceof ReadbackError && second.code !== "bad_xdr" ? second : problem;
     }
   }
-  if (error() !== undefined) throw error();
+
+  const rpcFailure = error();
+  if (rpcFailure instanceof UsageError) throw rpcFailure;
 
   if (failed) {
     const message = "This transaction FAILED. It did not do what is shown here. The network charged only the fee.";
@@ -155,7 +223,15 @@ export async function show(
     else out(message, "");
   }
   if (options.json) out(JSON.stringify(view ?? entry, null, 2));
-  else if (view) new Printer(pack).transaction(view);
-  else if (entry) new Printer(pack).entry(entry, "");
+  else if (view) new Printer(pack, reviews, hashes).transaction(view);
+  else if (entry) new Printer(pack, reviews, hashes).entry(entry, "");
+
+  if (rpcFailure !== undefined) {
+    const message = rpcFailure instanceof ReadbackError
+      ? rpcFailure.message
+      : `Network error: ${rpcFailure instanceof Error ? rpcFailure.message : String(rpcFailure)}`;
+    note(clean(message));
+    return 2;
+  }
   return 0;
 }
