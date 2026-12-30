@@ -18,7 +18,7 @@ If a task belongs to a different repo, add it to the roadmap of that repo.
 
 ## Status
 
-Tasks of this repo: 13 done / 26 total. M0 is not in the count.
+Tasks of this repo: 17 done / 26 total. M0 is not in the count.
 
 ## M0: Done
 
@@ -100,21 +100,19 @@ A result must not hide a value, and an error must not look like a fact. This com
 
 A person must see all parts of the transaction before they sign.
 
-- [ ] **CLI-12: Print the fee, the memo and the time limits**
+- [x] **CLI-12: Print the fee, the memo and the time limits**
   - What: Print them for each transaction. Print also when a transaction has no memo or no time limit.
   - Why: A person must see them before they sign. See [E1](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss).
   - Owner: agent. Size: small. Depends on: [CORE-14](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m2-complete-reading).
   - Done when: Tests cover each type of memo, a fee-bump transaction and a transaction with no time limit.
-  - Scaffold: `src/print/conditions.ts`, `tests/unit/print/conditions.test.ts`
 
-- [ ] **CLI-13: Print the explanation of classic operations**
+- [x] **CLI-13: Print the explanation of classic operations**
   - What: Print the new explanation of core for payments, new accounts, trustlines, settings and merges.
   - Why: Now the CLI prints only raw contents and a note. See [R14](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements), [R15](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements).
   - Owner: agent. Size: medium. Depends on: [CORE-15](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m2-complete-reading), [CORE-16](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m2-complete-reading).
   - Done when: A test for each operation shows the accounts, the asset with its issuer, and the amount.
-  - Scaffold: `src/print/operations.ts`, `tests/unit/print/operations.test.ts`
 
-- [ ] **CLI-14: Print the delegate accounts of a permission**
+- [x] **CLI-14: Print the delegate accounts of a permission**
   - What: Print each delegate below the main account.
   - Why: They are not in the result now. See [E12](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss), [R7](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements).
   - Owner: agent. Size: small. Depends on: [CORE-17](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m2-complete-reading).
@@ -124,12 +122,11 @@ A person must see all parts of the transaction before they sign.
 
 People check the labels and the words, and the tests cover more cases.
 
-- [ ] **CLI-15: Show all of `readback show` in the selected language**
+- [x] **CLI-15: Show all of `readback show` in the selected language**
   - What: Put the fixed text of `show` in one place, in English, Spanish and French.
   - Why: With `--locale`, the output has two languages. Do it after the new texts of M1 and M2, so that nobody translates them two times. See [R18](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements), [cli issue 1](https://github.com/stellar-readback/readback-cli/issues/1).
   - Owner: agent. Size: medium. Depends on: CLI-5, CLI-6, CLI-7, CLI-8, CLI-9, CLI-10, CLI-12, CLI-13, CLI-14.
   - Done when: All points in "Done when" of the GitHub issue are complete.
-  - Scaffold: `src/messages.ts`, `tests/unit/messages.test.ts`
 
 - [ ] **CLI-16: Use the full English pack without `--locale`**
   - What: Decide how the CLI gets the pack of `readback-labels`, then use it by default.
@@ -224,3 +221,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-30 | CLI-3, CLI-4, CLI-26 | Messages also hide a damaged or divided key. CLI-4 now includes words and hex keys in the form of a path. New task CLI-26: a key inside a file |
 | 2026-12-30 | CLI-2, CLI-4, CLI-17, CLI-24, CLI-26 | Done. Removed pre-release Action YAML snippet from README (CLI-2), added recovery-word detection and divided-hex path hiding (CLI-4), implemented phrase-pack validation in `src/phrase-pack.ts` (CLI-17), replaced "SPEC section" test comments (CLI-24), and redacted secret keys in checked label files and file names (CLI-26) |
 | 2026-12-30 | CLI-5..11 | Done. Printed raw call alongside network errors with exit code 2 (CLI-5), noted failed token scale requests (CLI-6), implemented `src/cautions.ts` for hidden members, out-of-bounds list fields and different-payer cautions (CLI-7, CLI-9), printed inline unverified token mark and full contract ID (CLI-8), implemented `src/reviews.ts` with `--reviews` and sibling `reviews/` auto-discovery (CLI-10), and verified `--rpc-url` network passphrase via `getNetwork` (CLI-11) |
+| 2026-12-30 | CLI-12..15 | Done. Printed transaction fee, memo, time/ledger/sequence limits and extra signers in `src/print/conditions.ts` (CLI-12), explained classic operations (`payment`, `createAccount`, `changeTrust`, `setOptions`, `accountMerge`) in `src/print/operations.ts` (CLI-13), printed recursive delegate accounts on permissions in `src/show.ts` (CLI-14), and localized all fixed `readback show` output in English, Spanish and French in `src/messages.ts` (CLI-15) |

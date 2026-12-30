@@ -9,5 +9,6 @@
 - `check` refuses label files whose name or contents contain a secret key, without printing the key.
 - `show --locale` checks the full form of a phrase pack before any output is printed.
 - `show` prints the raw call alongside the network error (exit code 2) when RPC is unreachable, notes when a token scale request failed, shows hidden member and different-payer cautions, excludes out-of-bounds list positions from unlabelled parameter counts, displays unverified token contract IDs, and reads review files (`--reviews` or sibling `reviews/`) for draft status and project names.
+- `show` prints transaction conditions (fee, fee-bump payer/inner fee, memo or "No memo", time limits or "No time limit", ledger limits, sequence rules, extra signers), explains classic operations (`payment`, `createAccount`, `changeTrust`, `setOptions`, `accountMerge`) with cautions and raw details, prints recursive delegate accounts on permissions, and localizes all fixed output in English, Spanish, and French with `--locale`.
 - Commands verify `--rpc-url` against the selected network via `getNetwork` and stop with exit code 2 on mismatch.
 - A GitHub Action for `check` (the copyable YAML example is held back from `README.md` until npm release).

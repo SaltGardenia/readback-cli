@@ -9,8 +9,6 @@
     "src"
   ],
   "exclude": [
-    "src/print",
-    "src/input.ts",
-    "src/messages.ts"
+    "src/input.ts"
   ]
 }
