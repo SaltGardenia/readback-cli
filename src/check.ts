@@ -59,7 +59,7 @@ export async function check(
   let specs: SpecSource;
   let given: string | null = null;
   if (options.wasm !== undefined) {
-    const wasm = readBytes(options.wasm);
+    const wasm = readBytes(options.wasm, "the value of --wasm");
     given = wasmHash(wasm);
     specs = async (hash) => (hash === given ? { spec: specFromWasm(wasm) } : null);
   } else if (options.offline) {

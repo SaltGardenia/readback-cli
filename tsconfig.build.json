@@ -14,7 +14,6 @@
     "src/input.ts",
     "src/messages.ts",
     "src/phrase-pack.ts",
-    "src/reviews.ts",
-    "src/secrets.ts"
+    "src/reviews.ts"
   ]
 }

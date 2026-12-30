@@ -36,7 +36,7 @@ If a transaction failed on the network, the first line says so.
 
 ## Two rules
 
-- Never give a secret key to this tool, or to any other tool. If you do, it stops.
+- Never give a secret key to this tool, or to any other tool. If you do, it stops and does not print the key. Then clear the history of your terminal.
 - Set `auth` in a label file only after you read the source code of the contract. The tool cannot check this statement.
 
 ## Install

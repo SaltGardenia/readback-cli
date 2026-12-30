@@ -5,6 +5,7 @@ import {
 import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
 import { jsonFiles, readText } from "./files.ts";
 import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { pathName } from "./paths.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -12,20 +13,20 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 function readPack(path: string): PhrasePack {
   let value: unknown;
   try {
-    value = JSON.parse(readText(path));
+    value = JSON.parse(readText(path, "the value of --locale"));
   } catch (error) {
     if (error instanceof UsageError) throw error;
-    throw new UsageError(`${path} is not JSON.`);
+    throw new UsageError(`This file is not JSON: ${pathName(path, "the value of --locale")}`);
   }
   if (!isRecord(value) || !isRecord(value["intents"]) || !isRecord(value["labels"]) || !isRecord(value["reasons"])) {
-    throw new UsageError(`${path} is not a phrase pack. It needs "intents", "labels" and "reasons".`);
+    throw new UsageError(`This file is not a phrase pack: ${pathName(path, "the value of --locale")}. It needs "intents", "labels" and "reasons".`);
   }
   return value as unknown as PhrasePack;
 }
 
 function loadDescriptors(folder: string | undefined): Map<string, string> {
   const found = new Map<string, string>();
-  for (const file of folder === undefined ? [] : jsonFiles([folder])) {
+  for (const file of folder === undefined ? [] : jsonFiles([folder], () => "the value of --descriptors")) {
     const text = readText(file);
     const parsed = parseDescriptor(text);
     if (!parsed.ok) {
@@ -122,9 +123,6 @@ export async function show(
   input: string, options: NetworkOptions & { descriptors?: string; locale?: string; json?: boolean; hash?: boolean },
 ): Promise<number> {
   const text = input.trim();
-  if (/^S[A-Z2-7]{55}$/.test(text)) {
-    throw new UsageError("This looks like a secret key. Never give a secret key to a tool. Clear it from the history of this terminal.");
-  }
   // A raw private key can have the same form as a hash. Thus nothing is sent before the person says that it is a hash.
   const isHash = /^[0-9a-f]{64}$/i.test(text);
   if (isHash && !options.hash) {

@@ -48,10 +48,11 @@ To run one test file: `npx vitest run tests/unit/usage.test.ts`. Build before it
 
 | Change | File |
 |---|---|
-| Arguments, help text, exit code | `src/main.ts` |
+| Commands, help text, exit code | `src/main.ts` |
+| Options, secrets in the arguments | `src/arguments.ts`, `src/secrets.ts` |
 | A command | `src/init.ts`, `src/check.ts`, `src/show.ts` |
 | Networks and `--rpc-url` | `src/network.ts` |
-| Reading files and folders | `src/files.ts` |
+| Reading files and folders, paths in messages | `src/files.ts`, `src/paths.ts` |
 | Output and `clean()` | `src/text.ts` |
 | The GitHub Action | `action.yml` |
 
@@ -63,8 +64,8 @@ These do not belong here: rules that decide if a call is described, formats of v
 
 - Print text from the network, a file or an argument only through `clean()`.
 - Exit codes: 0 correct, 1 a failed check, 2 incorrect use or a network error. For incorrect use, throw `UsageError`.
-- `show` stops before it reads a file or uses the network if the input is a secret key, or 64 hex characters without `--hash`.
-- Never print a secret or the pasted input in an error message.
+- Each command stops before it reads a file or uses the network if one argument has a secret key. `show` also stops for 64 hex characters without `--hash`.
+- Never print a secret or an incorrect argument in an error message. For a path, use `pathName`.
 - `init` never sets `auth` and never overwrites a file.
 - Always print the raw call, also when there is an explanation.
 - Print the cautions: unverified tokens, values with no label, old types of permission.

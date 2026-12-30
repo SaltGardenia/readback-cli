@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { parseArgs } from "node:util";
 import { ReadbackError } from "stellar-readback";
+import { readArguments } from "./arguments.ts";
 import { check } from "./check.ts";
 import { init } from "./init.ts";
+import { hasSecretKey } from "./secrets.ts";
 import { show } from "./show.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
@@ -34,6 +35,10 @@ Exit codes
 const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
 
 async function run(args: string[]): Promise<number> {
+  if (hasSecretKey(args)) {
+    throw new UsageError("This looks like a secret key. The command stopped, and it sent nothing. "
+      + "Never give a secret key to a tool. Clear it from the history of this terminal.");
+  }
   const [command, ...rest] = args;
   if (command === "--help" || command === "-h" || command === "help" || rest.includes("--help")) {
     out(HELP);
@@ -41,21 +46,21 @@ async function run(args: string[]): Promise<number> {
   }
   switch (command) {
     case "init": {
-      const { values } = parseArgs({
+      const { values } = readArguments({
         args: rest,
         options: { ...NETWORK, contract: { type: "string" }, wasm: { type: "string" }, out: { type: "string" } },
       });
       return init(values);
     }
     case "check": {
-      const { values, positionals } = parseArgs({
+      const { values, positionals } = readArguments({
         args: rest, allowPositionals: true,
         options: { ...NETWORK, wasm: { type: "string" }, offline: { type: "boolean" }, json: { type: "boolean" } },
       });
       return check(positionals, values);
     }
     case "show": {
-      const { values, positionals } = parseArgs({
+      const { values, positionals } = readArguments({
         args: rest, allowPositionals: true,
         options: { ...NETWORK, descriptors: { type: "string" }, locale: { type: "string" }, json: { type: "boolean" }, hash: { type: "boolean" } },
       });
@@ -66,15 +71,14 @@ async function run(args: string[]): Promise<number> {
     case undefined:
       throw new UsageError("Give a command: init, check or show. Use --help for more.");
     default:
-      throw new UsageError(`Unknown command "${command}". Use init, check or show.`);
+      throw new UsageError("Unknown command. Use init, check or show. Use --help for more.");
   }
 }
 
 try {
   process.exitCode = await run(process.argv.slice(2));
 } catch (error) {
-  const known = error instanceof UsageError || error instanceof ReadbackError
-    || (error instanceof TypeError && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS"));
+  const known = error instanceof UsageError || error instanceof ReadbackError;
   note(clean(known ? error.message : `Unexpected error: ${error instanceof Error ? error.message : String(error)}`));
   process.exitCode = 2;
 }

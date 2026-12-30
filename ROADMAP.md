@@ -18,7 +18,7 @@ If a task belongs to a different repo, add it to the roadmap of that repo.
 
 ## Status
 
-Tasks of this repo: 0 done / 24 total. M0 is not in the count.
+Tasks of this repo: 1 done / 26 total. M0 is not in the count.
 
 ## M0: Done
 
@@ -41,19 +41,19 @@ A result must not hide a value, and an error must not look like a fact. This com
   - Owner: agent. Size: small. Depends on: nothing.
   - Done when: The README has no command or example that gets the CLI from npm.
 
-- [ ] **CLI-3: Never print a secret key in an error message**
+- [x] **CLI-3: Never print a secret key in an error message**
   - What: Look for a secret key in all arguments before a command starts. Do not print the value of an argument that is not correct.
-  - Why: `readback <key>`, `readback check <key>` and some wrong options print the text. A CI log can keep it. See [B16](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#121-what-would-break), [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
+  - Why: `readback <key>`, `readback check <key>` and some wrong options printed the text. A CI log can keep it. See [B16](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#121-what-would-break), [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
   - Owner: agent. Size: small. Depends on: nothing.
   - Done when: Tests with a made-up key cover no command, each command, an unknown option and a wrong value. The key is in no output.
-  - Scaffold: `src/secrets.ts`, `tests/unit/secrets.test.ts`
 
 - [ ] **CLI-4: Warn when the input looks like recovery words**
   - What: Find 12 to 24 recovery words before the tool reads files or uses the network.
   - Why: Now the person gets no warning. See [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements), [cli issue 2](https://github.com/stellar-readback/readback-cli/issues/2).
   - Owner: agent. Size: small. Depends on: CLI-3.
   - Done when: All points in "Done when" of the GitHub issue are complete.
-  - Scaffold: `src/secrets.ts`, `tests/unit/secrets.test.ts`
+  - Also: Recovery words or a hex key with signs between the parts look like a path, for example `./legal-winner-…`. A message can repeat them. Correct this here.
+  - Scaffold: the `it.todo` lines in `tests/unit/secrets.test.ts`. The code belongs in `src/secrets.ts`.
 
 - [ ] **CLI-5: Show the raw call after a network error**
   - What: Print the raw call from the text, and the network error beside it. Decide the exit code.
@@ -163,6 +163,18 @@ People check the labels and the words, and the tests cover more cases.
   - Done when: Tests cover the same cases as the web task.
   - Scaffold: `src/cautions.ts`, `tests/integration/cautions.test.ts`
 
+- [ ] **CLI-25: Keep the rules for secrets the same in cli and web**
+  - What: Use one shared function, or add a test that gives the same texts to both copies.
+  - Why: `src/secrets.ts` here and `lib/input.ts` in `readback-web` have the same rules in two copies. A change in one copy can miss the other. See [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
+  - Owner: agent, after a person agrees. A shared function is a new public export of core. Size: small. Depends on: CLI-4.
+  - Done when: There is one function, or a test fails when the two copies give a different answer.
+
+- [ ] **CLI-26: Do not print a secret key from a file**
+  - What: Look for a secret key in the contents and the names of the files that `check` reads. Do not repeat it in the report.
+  - Why: If a label file has a key as a function name, a JSON key or a value, the report prints it. CLI-3 is only about arguments. See [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
+  - Owner: agent. Size: small. Depends on: CLI-3.
+  - Done when: Tests with a made-up key in a function name, an unknown JSON key, a value and a file name show that the key is in no output.
+
 ## M4: Release
 
 Core comes first, because the CLI needs it from npm.
@@ -212,3 +224,6 @@ An agent must not do these: CLI-1, CLI-22.
 |---|---|---|
 | 2026-12-30 | None | Made this file |
 | 2026-12-30 | CLI-3, CLI-4, CLI-7, CLI-9, CLI-10, CLI-12, CLI-13, CLI-15, CLI-16, CLI-17, CLI-18, CLI-19, CLI-21 | Added scaffold files: draft types, notes and `it.todo` tests. No task is complete, and no behavior changed |
+| 2026-12-30 | CLI-3 | Done. All commands look for a secret key first, and error messages do not repeat an incorrect argument |
+| 2026-12-30 | CLI-25 | New task: two copies of the rules for secrets |
+| 2026-12-30 | CLI-3, CLI-4, CLI-26 | Messages also hide a damaged or divided key. CLI-4 now includes words and hex keys in the form of a path. New task CLI-26: a key inside a file |

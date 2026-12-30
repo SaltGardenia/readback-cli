@@ -57,7 +57,7 @@ If a task needs a "Never" item, stop and tell the person which ID it is. Do not 
 | CLI-L4 | Let `init` set `auth` | The interface does not show who must approve. A person must read the source code | Print the note that explains `auth` |
 | CLI-L5 | Overwrite a file | It can be the work of a person | Stop, and ask for a different name |
 | CLI-L6 | Print text from the network, a file or an argument without `clean()` | Control characters can change what the terminal shows | `out(clean(text))` or `note(clean(text))` |
-| CLI-L7 | Repeat a pasted transaction or a secret in an error message | The terminal or a CI log keeps it. Some messages still do this (B16) | Say what is wrong, without the value |
+| CLI-L7 | Repeat a pasted transaction or a secret in an error message | The terminal or a CI log keeps it | Say what is wrong, without the value. For a path, use `pathName` in `src/paths.ts` |
 | CLI-L8 | Hide the raw call or a caution in the output of `show` | The sentence does not say everything | Print it below the sentence |
 | CLI-L9 | Decide in the CLI if a call is explained, or make a request to the RPC server with own code | Two places with the same rule become different | Change `readback-core` |
 | CLI-L10 | Write "safe", "trusted" or "verified contract" about a contract, a label or a transaction | A label is a statement by its author. Readback cannot prove that it is true | Say what the function does, and what is not known |

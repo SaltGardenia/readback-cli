@@ -1,18 +1,26 @@
-// Scaffold for CLI-3 and CLI-4. Not connected. No behaviour yet.
-// Task: https://github.com/stellar-readback/readback-cli/blob/main/ROADMAP.md#m1-correct-and-honest-results
-// What belongs here: the search for a secret in the arguments, before a command starts.
-// Refactor first: the check for a secret key is in `src/show.ts` now, after `src/main.ts` read the arguments. Move it here.
-// CLI-18 uses the same functions for the text from standard input.
+import { StrKey } from "@stellar/stellar-sdk";
 
-export type SecretKind = "secret_key" | "recovery_words";
+// These rules are the same as in readback-web/lib/input.ts. Change both together.
+
+const lettersOf = (text: string): string => text.replace(/[^A-Za-z0-9+/=]/g, "");
+
+/** The full text has the form of a key. It can have a typing error, so its checksum is not important. */
+const isKey = (text: string): boolean => /^(?:S[A-Z2-7]{55}|s[a-z2-7]{55})$/.test(lettersOf(text));
 
 /**
- * Planned function. It looks at all arguments, because a person can forget the quotes around recovery words. The
- * result never has the text of the secret, so that no message can repeat it.
- *
- * `hasSeedPhrase` and `hasSecretKey` in `readback-web/lib/input.ts` have the rules. The rules must be the same.
- *
- * Open question: two copies of one safety rule can become different. A shared function in core is a new public
- * export, so a person must decide.
+ * A key is inside a longer text, or signs such as / divide it. A transaction can have the same letters by chance, so
+ * the checksum must be correct.
+ * The look-ahead also finds keys that start inside a different match.
  */
-export type FindSecret = (args: readonly string[]) => SecretKind | null;
+const containsKey = (text: string): boolean =>
+  [...text.replace(/[^A-Za-z0-9]/g, "").matchAll(/(?=(S[A-Z2-7]{55}|s[a-z2-7]{55}))/g)]
+    .some(([, key = ""]) => StrKey.isValidEd25519SecretSeed(key.toUpperCase()));
+
+/**
+ * True when an argument of the command is a secret key or has one inside it. This includes the value of
+ * `--option=value`, and a key that spaces divide into more than one argument.
+ */
+export function hasSecretKey(args: readonly string[]): boolean {
+  return args.some((arg) => isKey(arg) || isKey(arg.slice(arg.indexOf("=") + 1)) || containsKey(arg))
+    || containsKey(args.join(" "));
+}

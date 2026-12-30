@@ -35,14 +35,16 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 │   ├── show.ts                Prints a transaction or a permission
 │   ├── network.ts             Networks and --rpc-url
 │   ├── files.ts               Reads files, and finds .json files in folders
+│   ├── arguments.ts           Reads the options. Messages never repeat an argument
+│   ├── secrets.ts             Finds a secret key in the arguments
+│   ├── paths.ts               Decides if a message can repeat a path
 │   ├── text.ts                clean(), output functions, UsageError
 │   ├── print/                 Scaffold: output for conditions and classic operations
 │   ├── cautions.ts            Scaffold: facts that a person must know about a call
 │   ├── input.ts               Scaffold: argument or standard input
 │   ├── messages.ts            Scaffold: fixed text in three languages
 │   ├── phrase-pack.ts         Scaffold: the phrase pack and its check
-│   ├── reviews.ts             Scaffold: review files of readback-labels
-│   └── secrets.ts             Scaffold: search for a secret in the arguments
+│   └── reviews.ts             Scaffold: review files of readback-labels
 ├── tests/
 │   ├── helpers/
 │   │   ├── cli.ts             Starts the built command, makes folders and sample files
@@ -73,6 +75,8 @@ Do not edit these by hand.
 | An option for one command | `src/main.ts` and the file of the command. Ask first |
 | An option for all commands that use the network | `src/network.ts` |
 | Reading of a file | `src/files.ts` |
+| A message about a path | `pathName` in `src/paths.ts` |
+| A rule to find a secret | `src/secrets.ts`, and the same rule in `lib/input.ts` of `readback-web` |
 | A rule about how a call is explained | `readback-core`, not here |
 | A test with no server | `tests/unit/` |
 | A test with contract data | `tests/integration/`, with `serve()` |
@@ -92,7 +96,6 @@ Use these steps to start such a task:
 
 | Path | Task | State |
 |---|---|---|
-| `src/secrets.ts` | CLI-3, CLI-4 | scaffold |
 | `src/input.ts` | CLI-18 | scaffold |
 | `src/reviews.ts` | CLI-10 | scaffold |
 | `src/phrase-pack.ts` | CLI-16, CLI-17 | scaffold |
@@ -100,7 +103,8 @@ Use these steps to start such a task:
 | `src/messages.ts` | CLI-15 | scaffold |
 | `src/print/conditions.ts` | CLI-12 | scaffold |
 | `src/print/operations.ts` | CLI-13 | scaffold |
-| `tests/unit/secrets.test.ts`, `input.test.ts`, `phrase-pack.test.ts`, `messages.test.ts`, `print/` | The task of the file with the same name | scaffold |
+| `tests/unit/secrets.test.ts`: only the lines for recovery words | CLI-4 | scaffold |
+| `tests/unit/input.test.ts`, `phrase-pack.test.ts`, `messages.test.ts`, `print/` | The task of the file with the same name | scaffold |
 | `tests/integration/reviews.test.ts`, `cautions.test.ts` | The task of the file with the same name | scaffold |
 | `tests/package/` | CLI-21 | scaffold |
 
@@ -110,6 +114,7 @@ These tasks change files that exist, so there is no scaffold for them.
 
 | Task | File |
 |---|---|
+| CLI-4 | `src/secrets.ts`, `src/main.ts` |
 | CLI-5, CLI-6, CLI-8, CLI-14 | `src/show.ts` |
 | CLI-11 | `src/network.ts` and the commands that call it |
 | CLI-20 | `package.json` |

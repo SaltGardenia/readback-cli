@@ -5,6 +5,7 @@ import { createRpcResolver } from "stellar-readback/rpc";
 import type * as xdr from "@stellar/stellar-sdk/xdr";
 import { readBytes } from "./files.ts";
 import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { pathName } from "./paths.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
 const words = (name: string): string => {
@@ -50,8 +51,8 @@ export async function init(options: NetworkOptions & { contract?: string; wasm?:
   let hash: string;
   let spec: xdr.ScSpecEntry[] | null;
   if (options.wasm !== undefined) {
-    const wasm = readBytes(options.wasm);
-    if (![0x00, 0x61, 0x73, 0x6d].every((b, i) => wasm[i] === b)) throw new UsageError(`${options.wasm} is not a Wasm file.`);
+    const wasm = readBytes(options.wasm, "the value of --wasm");
+    if (![0x00, 0x61, 0x73, 0x6d].every((b, i) => wasm[i] === b)) throw new UsageError(`This is not a Wasm file: ${pathName(options.wasm, "the value of --wasm")}`);
     hash = wasmHash(wasm);
     spec = specFromWasm(wasm);
   } else {
@@ -73,13 +74,14 @@ export async function init(options: NetworkOptions & { contract?: string; wasm?:
   if (options.out === undefined) {
     out(text.trimEnd());
   } else {
-    if (existsSync(options.out)) throw new UsageError(`${options.out} already exists. Give a different name.`);
+    const name = pathName(options.out, "the value of --out");
+    if (existsSync(options.out)) throw new UsageError(`This file already exists: ${name}. Give a different name.`);
     try {
       writeFileSync(options.out, text, { flag: "wx" });
     } catch {
-      throw new UsageError(`Cannot write the file ${options.out}`);
+      throw new UsageError(`Cannot write the file: ${name}`);
     }
-    out(clean(`Wrote a draft to ${options.out}`));
+    out(clean(`Wrote a draft to ${name}`));
   }
   note(
     "",
