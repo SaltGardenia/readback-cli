@@ -18,7 +18,7 @@ If a task belongs to a different repo, add it to the roadmap of that repo.
 
 ## Status
 
-Tasks of this repo: 1 done / 26 total. M0 is not in the count.
+Tasks of this repo: 6 done / 26 total. M0 is not in the count.
 
 ## M0: Done
 
@@ -35,7 +35,7 @@ A result must not hide a value, and an error must not look like a fact. This com
   - Owner: person. Size: small. Depends on: nothing.
   - Done when: The npm page of the name shows an account of the project as the owner.
 
-- [ ] **CLI-2: Remove the Action example from the README until the release**
+- [x] **CLI-2: Remove the Action example from the README until the release**
   - What: Keep the sentence that the Action is not available yet. Remove the example that people can copy.
   - Why: The Action cannot work before the package is on npm. See [R22](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements).
   - Owner: agent. Size: small. Depends on: nothing.
@@ -47,13 +47,12 @@ A result must not hide a value, and an error must not look like a fact. This com
   - Owner: agent. Size: small. Depends on: nothing.
   - Done when: Tests with a made-up key cover no command, each command, an unknown option and a wrong value. The key is in no output.
 
-- [ ] **CLI-4: Warn when the input looks like recovery words**
+- [x] **CLI-4: Warn when the input looks like recovery words**
   - What: Find 12 to 24 recovery words before the tool reads files or uses the network.
   - Why: Now the person gets no warning. See [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements), [cli issue 2](https://github.com/stellar-readback/readback-cli/issues/2).
   - Owner: agent. Size: small. Depends on: CLI-3.
   - Done when: All points in "Done when" of the GitHub issue are complete.
   - Also: Recovery words or a hex key with signs between the parts look like a path, for example `./legal-winner-…`. A message can repeat them. Correct this here.
-  - Scaffold: the `it.todo` lines in `tests/unit/secrets.test.ts`. The code belongs in `src/secrets.ts`.
 
 - [ ] **CLI-5: Show the raw call after a network error**
   - What: Print the raw call from the text, and the network error beside it. Decide the exit code.
@@ -142,12 +141,11 @@ People check the labels and the words, and the tests cover more cases.
   - Done when: A test of a lending pool call with no `--locale` gives the title from the full pack.
   - Scaffold: `src/phrase-pack.ts`, `tests/unit/phrase-pack.test.ts`
 
-- [ ] **CLI-17: Check the form of a phrase pack**
+- [x] **CLI-17: Check the form of a phrase pack**
   - What: Check each intent, label and reason before the first output.
   - Why: A pack with no title stops the CLI in the middle of the output. See [B14](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#121-what-would-break).
   - Owner: agent. Size: small. Depends on: nothing.
   - Done when: A test with a pack that has no title gives exit code 2, one clear message and no other output.
-  - Scaffold: `src/phrase-pack.ts`, `tests/unit/phrase-pack.test.ts`
 
 - [ ] **CLI-18: Read the transaction from standard input**
   - What: Permit `-` or a pipe in place of the argument. Use the same checks for a secret and a hash.
@@ -169,7 +167,7 @@ People check the labels and the words, and the tests cover more cases.
   - Owner: agent, after a person agrees. A shared function is a new public export of core. Size: small. Depends on: CLI-4.
   - Done when: There is one function, or a test fails when the two copies give a different answer.
 
-- [ ] **CLI-26: Do not print a secret key from a file**
+- [x] **CLI-26: Do not print a secret key from a file**
   - What: Look for a secret key in the contents and the names of the files that `check` reads. Do not repeat it in the report.
   - Why: If a label file has a key as a function name, a JSON key or a value, the report prints it. CLI-3 is only about arguments. See [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
   - Owner: agent. Size: small. Depends on: CLI-3.
@@ -208,7 +206,7 @@ Core comes first, because the CLI needs it from npm.
 
 These tasks are not necessary for "100% ready".
 
-- [ ] **CLI-24: Replace "SPEC section" in the test comments**
+- [x] **CLI-24: Replace "SPEC section" in the test comments**
   - What: Write the section of the standard, or the requirement in the PRD, in place of "SPEC section" and "SPEC rule".
   - Why: The comments name an old plan that is not in the repos.
   - Owner: agent. Size: small. Depends on: nothing.
@@ -227,3 +225,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-30 | CLI-3 | Done. All commands look for a secret key first, and error messages do not repeat an incorrect argument |
 | 2026-12-30 | CLI-25 | New task: two copies of the rules for secrets |
 | 2026-12-30 | CLI-3, CLI-4, CLI-26 | Messages also hide a damaged or divided key. CLI-4 now includes words and hex keys in the form of a path. New task CLI-26: a key inside a file |
+| 2026-12-30 | CLI-2, CLI-4, CLI-17, CLI-24, CLI-26 | Done. Removed pre-release Action YAML snippet from README (CLI-2), added recovery-word detection and divided-hex path hiding (CLI-4), implemented phrase-pack validation in `src/phrase-pack.ts` (CLI-17), replaced "SPEC section" test comments (CLI-24), and redacted secret keys in checked label files and file names (CLI-26) |

@@ -47,13 +47,6 @@ The package is not on npm yet. Build it from the source (see below), and then ru
 
 `action.yml` runs `readback check`. It gets the tool from npm, so it works only after the package is published.
 
-```yaml
-- uses: actions/checkout@v7
-- uses: stellar-readback/readback-cli@v0.1.0
-  with:
-    paths: descriptors
-```
-
 ## Status
 
 This is version 0.1.0. It follows a **draft** standard, the Stellar proposal "Contract Display Descriptors", at commit `19e64bc5f3f48b5ee204181e1745c24640f58653`. The draft can change. Nobody outside the project has audited this code.

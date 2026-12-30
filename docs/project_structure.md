@@ -36,14 +36,14 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 │   ├── network.ts             Networks and --rpc-url
 │   ├── files.ts               Reads files, and finds .json files in folders
 │   ├── arguments.ts           Reads the options. Messages never repeat an argument
-│   ├── secrets.ts             Finds a secret key in the arguments
+│   ├── secrets.ts             Finds a secret key or recovery words in the arguments
 │   ├── paths.ts               Decides if a message can repeat a path
+│   ├── phrase-pack.ts         Reads and checks phrase packs for `show` (CLI-16 default pack still planned)
 │   ├── text.ts                clean(), output functions, UsageError
 │   ├── print/                 Scaffold: output for conditions and classic operations
 │   ├── cautions.ts            Scaffold: facts that a person must know about a call
 │   ├── input.ts               Scaffold: argument or standard input
 │   ├── messages.ts            Scaffold: fixed text in three languages
-│   ├── phrase-pack.ts         Scaffold: the phrase pack and its check
 │   └── reviews.ts             Scaffold: review files of readback-labels
 ├── tests/
 │   ├── helpers/
@@ -98,13 +98,13 @@ Use these steps to start such a task:
 |---|---|---|
 | `src/input.ts` | CLI-18 | scaffold |
 | `src/reviews.ts` | CLI-10 | scaffold |
-| `src/phrase-pack.ts` | CLI-16, CLI-17 | scaffold |
+| `src/phrase-pack.ts`: only `DefaultPack` | CLI-16 | planned |
 | `src/cautions.ts` | CLI-7, CLI-9, CLI-19 | scaffold |
 | `src/messages.ts` | CLI-15 | scaffold |
 | `src/print/conditions.ts` | CLI-12 | scaffold |
 | `src/print/operations.ts` | CLI-13 | scaffold |
-| `tests/unit/secrets.test.ts`: only the lines for recovery words | CLI-4 | scaffold |
-| `tests/unit/input.test.ts`, `phrase-pack.test.ts`, `messages.test.ts`, `print/` | The task of the file with the same name | scaffold |
+| `tests/unit/phrase-pack.test.ts`: only the default pack line | CLI-16 | scaffold |
+| `tests/unit/input.test.ts`, `messages.test.ts`, `print/` | The task of the file with the same name | scaffold |
 | `tests/integration/reviews.test.ts`, `cautions.test.ts` | The task of the file with the same name | scaffold |
 | `tests/package/` | CLI-21 | scaffold |
 
@@ -114,7 +114,6 @@ These tasks change files that exist, so there is no scaffold for them.
 
 | Task | File |
 |---|---|
-| CLI-4 | `src/secrets.ts`, `src/main.ts` |
 | CLI-5, CLI-6, CLI-8, CLI-14 | `src/show.ts` |
 | CLI-11 | `src/network.ts` and the commands that call it |
 | CLI-20 | `package.json` |

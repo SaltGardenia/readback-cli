@@ -3,7 +3,7 @@ import { ReadbackError } from "stellar-readback";
 import { readArguments } from "./arguments.ts";
 import { check } from "./check.ts";
 import { init } from "./init.ts";
-import { hasSecretKey } from "./secrets.ts";
+import { hasRecoveryWords, hasSecretKey } from "./secrets.ts";
 import { show } from "./show.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
@@ -38,6 +38,10 @@ async function run(args: string[]): Promise<number> {
   if (hasSecretKey(args)) {
     throw new UsageError("This looks like a secret key. The command stopped, and it sent nothing. "
       + "Never give a secret key to a tool. Clear it from the history of this terminal.");
+  }
+  if (hasRecoveryWords(args)) {
+    throw new UsageError("This looks like recovery words. The command stopped, and it sent nothing. "
+      + "Never give recovery words to a tool. Clear them from the history of this terminal.");
   }
   const [command, ...rest] = args;
   if (command === "--help" || command === "-h" || command === "help" || rest.includes("--help")) {

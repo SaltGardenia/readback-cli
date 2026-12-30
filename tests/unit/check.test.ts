@@ -1,4 +1,4 @@
-// SPEC section 5: readback check
+// PRD R21: readback check
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

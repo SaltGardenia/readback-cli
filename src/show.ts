@@ -5,24 +5,8 @@ import {
 import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
 import { jsonFiles, readText } from "./files.ts";
 import { chooseNetwork, type NetworkOptions } from "./network.ts";
-import { pathName } from "./paths.ts";
+import { readPack } from "./phrase-pack.ts";
 import { clean, note, out, UsageError } from "./text.ts";
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-function readPack(path: string): PhrasePack {
-  let value: unknown;
-  try {
-    value = JSON.parse(readText(path, "the value of --locale"));
-  } catch (error) {
-    if (error instanceof UsageError) throw error;
-    throw new UsageError(`This file is not JSON: ${pathName(path, "the value of --locale")}`);
-  }
-  if (!isRecord(value) || !isRecord(value["intents"]) || !isRecord(value["labels"]) || !isRecord(value["reasons"])) {
-    throw new UsageError(`This file is not a phrase pack: ${pathName(path, "the value of --locale")}. It needs "intents", "labels" and "reasons".`);
-  }
-  return value as unknown as PhrasePack;
-}
 
 function loadDescriptors(folder: string | undefined): Map<string, string> {
   const found = new Map<string, string>();

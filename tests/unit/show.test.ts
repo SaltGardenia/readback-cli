@@ -1,4 +1,4 @@
-// SPEC section 5: readback show, for transactions that need no network
+// PRD R13, S1: readback show, for transactions that need no network
 import { Keypair } from "@stellar/stellar-sdk";
 import { expect, it } from "vitest";
 import { NO_SERVER, paymentXdr, readback } from "../helpers/cli.ts";
