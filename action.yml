@@ -1,0 +1,41 @@
+name: Readback check
+description: Checks Stellar label files (contract display descriptors) against the real contract interface.
+inputs:
+  paths:
+    description: Files or folders to check, one on each line.
+    required: true
+    default: descriptors
+  network:
+    description: public or testnet.
+    default: public
+  rpc-url:
+    description: A different RPC server. Empty means the default server of the network.
+    default: ""
+  offline:
+    description: Set to "true" to check only the format, with no network.
+    default: "false"
+  version:
+    description: The version of stellar-readback-cli to use from npm.
+    default: "0.1.0"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+    - name: readback check
+      shell: bash
+      env:
+        PATHS: ${{ inputs.paths }}
+        NETWORK: ${{ inputs.network }}
+        RPC_URL: ${{ inputs.rpc-url }}
+        OFFLINE: ${{ inputs.offline }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        args=(--network "$NETWORK")
+        if [ -n "$RPC_URL" ]; then args+=(--rpc-url "$RPC_URL"); fi
+        if [ "$OFFLINE" = "true" ]; then args+=(--offline); fi
+        while IFS= read -r path; do
+          if [ -n "$path" ]; then args+=("$path"); fi
+        done <<< "$PATHS"
+        npx --yes "stellar-readback-cli@$VERSION" check "${args[@]}"

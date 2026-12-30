@@ -1,0 +1,85 @@
+# readback-cli
+
+A label file tells a wallet how to show a contract call in plain words. This tool helps you to write a label file, to check it, and to see the result.
+
+You do not need to know how Stellar stores its data. If you only want to read one transaction, `readback-web` is easier.
+
+## Three commands
+
+**Make a first label file from a contract.** The tool reads the contract and makes a draft. Then you improve the words.
+
+```sh
+readback init --contract CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH --out router.json
+```
+
+**Check your label files.** The tool compares each name with the real contract. A spelling mistake is an error.
+
+```sh
+readback check descriptors
+```
+
+**Show a transaction.** Give the transaction text, or the hash of a recent transaction.
+
+```sh
+readback show <transaction> --descriptors descriptors
+```
+
+If a transaction failed on the network, the first line says so.
+
+`readback --help` shows all options. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
+
+## Two rules
+
+- Never give a secret key to this tool, or to any other tool. If you do, it stops.
+- Set `auth` in a label file only after you read the source code of the contract. The tool cannot check this statement.
+
+## Install
+
+The package is not on npm yet. Build it from the source (see below), and then run `node dist/main.js`.
+
+## Check label files in GitHub Actions
+
+`action.yml` runs `readback check`. It gets the tool from npm, so it works only after the package is published.
+
+```yaml
+- uses: actions/checkout@v7
+- uses: Teescom/readback-cli@v0.1.0
+  with:
+    paths: descriptors
+```
+
+## Status
+
+This is version 0.1.0. It follows a **draft** standard, the Stellar proposal "Contract Display Descriptors", at commit `19e64bc5f3f48b5ee204181e1745c24640f58653`. The draft can change. Nobody outside the project has audited this code.
+
+## For developers
+
+You need Node 22.12 or later. This repo uses `readback-core` through `file:../readback-core`. Put the two repos in one parent folder. CI does the same: it checks out `readback-core` from the same GitHub owner into a folder beside this one.
+
+```sh
+# in the parent folder of the repos
+cd readback-core && npm ci && npm run build && cd ..
+cd readback-cli && npm ci && npm run build
+```
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Makes `dist/` |
+| `npm run typecheck` | Checks the types |
+| `npm run lint` | Checks the code style |
+| `npm test` | Runs the unit and integration tests |
+
+The unit tests run `dist/main.js`, so build before you test.
+
+## The four repos
+
+| Repo | What it is |
+|---|---|
+| `readback-core` | The library that reads a call and explains it |
+| `readback-cli` | The command line tool to write, check and use label files |
+| `readback-labels` | The label files, with the evidence for each one |
+| `readback-web` | The web page for everybody |
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

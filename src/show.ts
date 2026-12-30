@@ -1,0 +1,172 @@
+import {
+  type AuthEntryView, type AuthNodeView, en, type InvocationView, type Line, parseDescriptor, type PhrasePack,
+  readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence, type TransactionView,
+} from "stellar-readback";
+import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
+import { jsonFiles, readText } from "./files.ts";
+import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { clean, note, out, UsageError } from "./text.ts";
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function readPack(path: string): PhrasePack {
+  let value: unknown;
+  try {
+    value = JSON.parse(readText(path));
+  } catch (error) {
+    if (error instanceof UsageError) throw error;
+    throw new UsageError(`${path} is not JSON.`);
+  }
+  if (!isRecord(value) || !isRecord(value["intents"]) || !isRecord(value["labels"]) || !isRecord(value["reasons"])) {
+    throw new UsageError(`${path} is not a phrase pack. It needs "intents", "labels" and "reasons".`);
+  }
+  return value as unknown as PhrasePack;
+}
+
+function loadDescriptors(folder: string | undefined): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const file of folder === undefined ? [] : jsonFiles([folder])) {
+    const text = readText(file);
+    const parsed = parseDescriptor(text);
+    if (!parsed.ok) {
+      note(clean(`Not used, because it has errors: ${file}`));
+      continue;
+    }
+    for (const hash of parsed.document.wasm_hashes) {
+      if (found.has(hash)) note(clean(`Not used for ${hash}, because an earlier file describes it: ${file}`));
+      else found.set(hash, text);
+    }
+  }
+  return found;
+}
+
+/** Records the first network error, because core shows a contract that it cannot read as raw. */
+function watch(resolver: Resolver): { resolver: Resolver; error: () => unknown } {
+  let first: unknown;
+  return {
+    error: () => first,
+    resolver: {
+      contract: (id) => resolver.contract(id).catch((error: unknown) => {
+        first ??= error;
+        throw error;
+      }),
+      token: (id) => resolver.token(id),
+    },
+  };
+}
+
+class Printer {
+  private readonly pack: PhrasePack;
+  constructor(pack: PhrasePack) {
+    this.pack = pack;
+  }
+
+  private rows(lines: Line[], indent: string, translate: boolean): void {
+    const label = (l: Line): string => clean((translate && Object.hasOwn(this.pack.labels, l.label) ? this.pack.labels[l.label] : undefined) ?? l.label);
+    const width = Math.max(0, ...lines.map((l) => label(l).length));
+    for (const line of lines) {
+      out(`${indent}${label(line).padEnd(width)}  ${clean(line.value)}${line.unverified ? "  (unverified: the token contract gives this name and scale)" : ""}`);
+    }
+  }
+
+  call(view: InvocationView, indent: string): void {
+    out(`${indent}${clean(toSentence(view, this.pack))}`);
+    const inner = `${indent}  `;
+    this.rows([
+      { label: "Contract", value: view.contract },
+      ...(view.assetLabel === undefined ? [] : [{ label: "Asset", value: view.assetLabel }]),
+      { label: "Function", value: view.functionName },
+      ...(view.described ? view.fields.map((f) => ({ ...f, label: (Object.hasOwn(this.pack.labels, f.label) ? this.pack.labels[f.label] : undefined) ?? f.label })) : []),
+    ], inner, false);
+    if (view.described && view.omitted > 0) out(`${inner}+${view.omitted} more in the raw call`);
+    if (view.described && view.unshownItems !== undefined) out(`${inner}CAUTION: ${view.unshownItems} list items have no label. Read them in the raw call.`);
+    out(`${inner}Raw call`);
+    this.rows(view.raw, `${inner}  `, false);
+  }
+
+  node(node: AuthNodeView, indent: string): void {
+    if ("kind" in node.invocation) {
+      out(`${indent}Create a contract. Readback does not explain this.`);
+      this.rows(node.invocation.raw, `${indent}  `, false);
+    } else {
+      this.call(node.invocation, indent);
+    }
+    for (const child of node.children) this.node(child, `${indent}    `);
+  }
+
+  entry(entry: AuthEntryView, indent: string): void {
+    out(`${indent}Permission from ${clean(entry.authorizer ?? "an account that this data does not name")}`);
+    if (entry.expirationLedger !== null) out(`${indent}  Expires at ledger ${entry.expirationLedger}`);
+    if (entry.addressNotSigned) out(`${indent}  The signature does not cover the account address (old type of permission).`);
+    this.node(entry.root, `${indent}  `);
+  }
+
+  transaction(view: TransactionView): void {
+    out(`From ${clean(view.source)}`);
+    if (view.feeSource !== undefined) out(`Fee paid by ${clean(view.feeSource)}`);
+    for (const op of view.operations) {
+      out("", `Operation ${op.index + 1}: ${op.type}${op.source === null ? "" : ` from ${clean(op.source)}`}`);
+      if (op.invocation) this.call(op.invocation, "  ");
+      if (op.note !== undefined) out(`  ${op.note}`);
+      if (op.raw) this.rows(op.raw, "    ", false);
+      for (const entry of op.auth) {
+        out("");
+        this.entry(entry, "  ");
+      }
+    }
+    out("", "Labels are statements by their authors. They do not show if a contract is honest.");
+  }
+}
+
+export async function show(
+  input: string, options: NetworkOptions & { descriptors?: string; locale?: string; json?: boolean },
+): Promise<number> {
+  const text = input.trim();
+  if (/^S[A-Z2-7]{55}$/.test(text)) {
+    throw new UsageError("This looks like a secret key. Never give a secret key to a tool. Clear it from the history of this terminal.");
+  }
+  const network = chooseNetwork(options);
+  const pack = options.locale === undefined ? en : readPack(options.locale);
+  const descriptors = loadDescriptors(options.descriptors);
+
+  let envelope = text;
+  let asOfLedger: number | undefined;
+  let failed = false;
+  if (/^[0-9a-f]{64}$/i.test(text)) {
+    const found = await findTransaction(network, text);
+    if (found.status === "not_found") throw new UsageError("The RPC server does not have this transaction. It keeps only some days of history.");
+    envelope = found.envelopeXdr;
+    asOfLedger = found.ledger;
+    failed = !found.successful;
+  }
+  const { resolver, error } = watch(createRpcResolver({ ...network, ...(asOfLedger === undefined ? {} : { asOfLedger }) }));
+  const ctx: ReadContext = {
+    networkPassphrase: network.networkPassphrase,
+    resolver,
+    descriptors: { find: async (hash) => descriptors.get(hash) ?? null },
+  };
+
+  let view: TransactionView | null = null;
+  let entry: AuthEntryView | null = null;
+  try {
+    view = await readTransaction(envelope, ctx);
+  } catch (problem) {
+    if (!(problem instanceof ReadbackError) || problem.code !== "bad_xdr") throw problem;
+    try {
+      entry = await readAuthPreimage(envelope, ctx);
+    } catch (second) {
+      throw second instanceof ReadbackError && second.code !== "bad_xdr" ? second : problem;
+    }
+  }
+  if (error() !== undefined) throw error();
+
+  if (failed) {
+    const message = "This transaction FAILED. It did not do what is shown here. The network charged only the fee.";
+    if (options.json) note(message);
+    else out(message, "");
+  }
+  if (options.json) out(JSON.stringify(view ?? entry, null, 2));
+  else if (view) new Printer(pack).transaction(view);
+  else if (entry) new Printer(pack).entry(entry, "");
+  return 0;
+}

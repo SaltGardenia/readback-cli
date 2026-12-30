@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+import { parseArgs } from "node:util";
+import { ReadbackError } from "stellar-readback";
+import { check } from "./check.ts";
+import { init } from "./init.ts";
+import { show } from "./show.ts";
+import { clean, note, out, UsageError } from "./text.ts";
+
+const HELP = `Readback shows what a Stellar contract call does, in clear text.
+
+Commands
+  readback init --contract <id> [--out file]    Make a draft label file from a contract
+  readback init --wasm <file> [--out file]      Make a draft label file from a Wasm file
+  readback check <files or folders>             Check label files
+      --wasm <file>       Compare with the interface in this Wasm file
+      --offline           Use no network. Check only the format of each file
+      --json              Print a report for other tools
+  readback show <transaction>                   Show what a transaction does
+      <transaction> is base64 XDR, or the hash of a recent transaction
+      --descriptors <dir> Use the label files in this folder
+      --locale <file>     Use this phrase pack
+      --json              Print the view for other tools
+
+Options for all commands
+  --network public|testnet   The default is public
+  --rpc-url <url>            Use a different RPC server
+
+Exit codes
+  0  correct
+  1  a check failed
+  2  incorrect use, or a network error`;
+
+const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
+
+async function run(args: string[]): Promise<number> {
+  const [command, ...rest] = args;
+  if (command === "--help" || command === "-h" || command === "help" || rest.includes("--help")) {
+    out(HELP);
+    return 0;
+  }
+  switch (command) {
+    case "init": {
+      const { values } = parseArgs({
+        args: rest,
+        options: { ...NETWORK, contract: { type: "string" }, wasm: { type: "string" }, out: { type: "string" } },
+      });
+      return init(values);
+    }
+    case "check": {
+      const { values, positionals } = parseArgs({
+        args: rest, allowPositionals: true,
+        options: { ...NETWORK, wasm: { type: "string" }, offline: { type: "boolean" }, json: { type: "boolean" } },
+      });
+      return check(positionals, values);
+    }
+    case "show": {
+      const { values, positionals } = parseArgs({
+        args: rest, allowPositionals: true,
+        options: { ...NETWORK, descriptors: { type: "string" }, locale: { type: "string" }, json: { type: "boolean" } },
+      });
+      const [input, ...more] = positionals;
+      if (input === undefined || more.length > 0) throw new UsageError("Give one transaction.");
+      return show(input, values);
+    }
+    case undefined:
+      throw new UsageError("Give a command: init, check or show. Use --help for more.");
+    default:
+      throw new UsageError(`Unknown command "${command}". Use init, check or show.`);
+  }
+}
+
+try {
+  process.exitCode = await run(process.argv.slice(2));
+} catch (error) {
+  const known = error instanceof UsageError || error instanceof ReadbackError
+    || (error instanceof TypeError && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS"));
+  note(clean(known ? error.message : `Unexpected error: ${error instanceof Error ? error.message : String(error)}`));
+  process.exitCode = 2;
+}

@@ -1,0 +1,38 @@
+{
+  "name": "stellar-readback-cli",
+  "version": "0.1.0",
+  "description": "Command line tool to write, check and use Stellar label files.",
+  "license": "Apache-2.0",
+  "author": "readback contributors",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "readback": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test": "vitest run tests/unit tests/integration",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "stellar-readback": "file:../readback-core"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~6.0.0",
+    "vitest": "^5.1.2",
+    "eslint": "^10.17.0",
+    "@eslint/js": "^10.0.0",
+    "typescript-eslint": "^8.79.0"
+  }
+}
