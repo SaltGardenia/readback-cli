@@ -43,7 +43,7 @@ The package is not on npm yet. Build it from the source (see below), and then ru
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Teescom/readback-cli@v0.1.0
+- uses: stellar-readback/readback-cli@v0.1.0
   with:
     paths: descriptors
 ```
