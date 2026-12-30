@@ -24,6 +24,12 @@ readback check descriptors
 readback show <transaction> --descriptors descriptors
 ```
 
+You can also use a pipe. Then the transaction is not in the history of the terminal.
+
+```sh
+readback show --descriptors descriptors < transaction.txt
+```
+
 For a recent transaction, you can give its hash with `--hash`. The network server gets the hash. A private key can look the same as a hash, so without `--hash` the tool stops and sends nothing.
 
 ```sh

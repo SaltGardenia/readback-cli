@@ -21,8 +21,8 @@ function formatTime(seconds: string): string {
   return formatTimestamp(BigInt(seconds)) ?? seconds;
 }
 
-/** Converts transaction conditions into display lines using localized labels. */
-export function formatConditions(conditions: TransactionConditions, msg: ShowMessages): ConditionLines {
+/** Converts transaction conditions into display lines using localized labels. `now` is null for a transaction that already ran. */
+export function formatConditions(conditions: TransactionConditions, msg: ShowMessages, now: number | null = null): ConditionLines {
   const fee: Line[] = [
     { label: msg.feeMax, value: `${conditions.fee.maximumXlm} XLM` },
   ];
@@ -55,7 +55,10 @@ export function formatConditions(conditions: TransactionConditions, msg: ShowMes
     time.push({ label: msg.timeLabel, value: msg.noTimeLimit });
   } else {
     if (conditions.time.notBefore !== null) time.push({ label: msg.notBefore, value: formatTime(conditions.time.notBefore) });
-    if (conditions.time.notAfter !== null) time.push({ label: msg.notAfter, value: formatTime(conditions.time.notAfter) });
+    if (conditions.time.notAfter !== null) {
+      const over = now !== null && BigInt(conditions.time.notAfter) * 1000n < BigInt(now);
+      time.push({ label: msg.notAfter, value: `${formatTime(conditions.time.notAfter)}${over ? ` (${msg.timeIsOver})` : ""}` });
+    }
   }
 
   const other: Line[] = [];

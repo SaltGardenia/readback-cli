@@ -15,6 +15,8 @@ export interface ShowMessages {
   unshownMembers: (count: number) => string;
   unshownItems: (count: number) => string;
   differentPayer: (payer: string, source: string) => string;
+  extreme: Record<"zero" | "no_practical_limit" | "in_the_past", (label: string) => string>;
+  timeIsOver: string;
   labelsListed: (name: string, draft: boolean) => string;
   labelsSameCode: (draft: boolean) => string;
   creation: string;
@@ -106,6 +108,12 @@ const en: ShowMessages = {
     `CAUTION: ${count} list ${count === 1 ? "item has" : "items have"} no label. Read ${count === 1 ? "it" : "them"} in the raw call.`,
   differentPayer: (payer, source) =>
     `CAUTION: This call approves spending from ${payer}, not the transaction account ${source}.`,
+  extreme: {
+    zero: (label) => `${label}: this number is 0.`,
+    no_practical_limit: (label) => `${label}: this is the largest possible number, so there is no practical limit.`,
+    in_the_past: (label) => `${label}: this time is in the past, by the clock of this computer.`,
+  },
+  timeIsOver: "in the past, by the clock of this computer",
   labelsListed: (name, draft) => `Labels: ${name}.${draft ? " Draft: no person has reviewed them." : ""}`,
   labelsSameCode: (draft) =>
     `CAUTION: These labels were written for another contract with the same code.${draft ? " Draft: no person has reviewed them." : ""}`,
@@ -194,6 +202,12 @@ const es: ShowMessages = {
     `ATENCIÓN: ${count} ${count === 1 ? "elemento de una lista no tiene" : "elementos de una lista no tienen"} etiqueta. Léelo en la llamada original.`,
   differentPayer: (payer, source) =>
     `ATENCIÓN: Esta llamada aprueba el gasto desde ${payer}, no desde la cuenta de la transacción ${source}.`,
+  extreme: {
+    zero: (label) => `${label}: este número es 0.`,
+    no_practical_limit: (label) => `${label}: es el número más grande posible, así que no hay un límite práctico.`,
+    in_the_past: (label) => `${label}: esta fecha ya pasó, según el reloj de este ordenador.`,
+  },
+  timeIsOver: "ya pasó, según el reloj de este ordenador",
   labelsListed: (name, draft) => `Etiquetas: ${name}.${draft ? " Borrador: ninguna persona las ha revisado." : ""}`,
   labelsSameCode: (draft) =>
     `ATENCIÓN: Estas etiquetas se escribieron para otro contrato con el mismo código.${draft ? " Borrador: ninguna persona las ha revisado." : ""}`,
@@ -282,6 +296,12 @@ const fr: ShowMessages = {
     `ATTENTION : ${count} ${count === 1 ? "élément de liste n’a" : "éléments de liste n’ont"} pas d’étiquette. Lisez-le dans l’appel brut.`,
   differentPayer: (payer, source) =>
     `ATTENTION : Cet appel approuve une dépense depuis ${payer}, pas depuis le compte de la transaction ${source}.`,
+  extreme: {
+    zero: (label) => `${label} : ce nombre est 0.`,
+    no_practical_limit: (label) => `${label} : c’est le plus grand nombre possible, donc il n’y a pas de limite pratique.`,
+    in_the_past: (label) => `${label} : cette date est passée, selon l’horloge de cet ordinateur.`,
+  },
+  timeIsOver: "date passée, selon l’horloge de cet ordinateur",
   labelsListed: (name, draft) => `Étiquettes : ${name}.${draft ? " Brouillon : personne ne les a relues." : ""}`,
   labelsSameCode: (draft) =>
     `ATTENTION : Ces étiquettes ont été écrites pour un autre contrat avec le même code.${draft ? " Brouillon : personne ne les a relues." : ""}`,

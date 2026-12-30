@@ -3,6 +3,7 @@ import { ReadbackError } from "stellar-readback";
 import { readArguments } from "./arguments.ts";
 import { check } from "./check.ts";
 import { init } from "./init.ts";
+import { readInput } from "./input.ts";
 import { hasRecoveryWords, hasSecretKey } from "./secrets.ts";
 import { show } from "./show.ts";
 import { clean, note, out, UsageError } from "./text.ts";
@@ -17,7 +18,7 @@ Commands
       --offline           Use no network. Check only the format of each file
       --json              Print a report for other tools
   readback show <transaction>                   Show what a transaction does
-      <transaction> is base64 XDR
+      <transaction> is base64 XDR. Use - or a pipe to read it from standard input
       --hash              <transaction> is the hash of a recent transaction. The RPC server gets it
       --descriptors <dir> Use the label files in this folder
       --reviews <dir>     Use the review files in this folder (defaults to sibling reviews/)
@@ -35,7 +36,8 @@ Exit codes
 
 const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
 
-async function run(args: string[]): Promise<number> {
+/** Stops before a text with a secret goes to a command. The message never repeats the text. */
+function refuseSecrets(args: readonly string[]): void {
   if (hasSecretKey(args)) {
     throw new UsageError("This looks like a secret key. The command stopped, and it sent nothing. "
       + "Never give a secret key to a tool. Clear it from the history of this terminal.");
@@ -44,6 +46,10 @@ async function run(args: string[]): Promise<number> {
     throw new UsageError("This looks like recovery words. The command stopped, and it sent nothing. "
       + "Never give recovery words to a tool. Clear them from the history of this terminal.");
   }
+}
+
+async function run(args: string[]): Promise<number> {
+  refuseSecrets(args);
   const [command, ...rest] = args;
   if (command === "--help" || command === "-h" || command === "help" || rest.includes("--help")) {
     out(HELP);
@@ -72,8 +78,8 @@ async function run(args: string[]): Promise<number> {
           json: { type: "boolean" }, hash: { type: "boolean" },
         },
       });
-      const [input, ...more] = positionals;
-      if (input === undefined || more.length > 0) throw new UsageError("Give one transaction.");
+      const input = await readInput(positionals, process.stdin);
+      refuseSecrets([input]);
       return show(input, values);
     }
     case undefined:

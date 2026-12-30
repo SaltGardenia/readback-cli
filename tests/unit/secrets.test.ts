@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { pastedTexts } from "../../../readback-core/tests/helpers/public-cases.ts";
 import { BAD_INPUT_NAME, callXdr, descriptor, folder, GOOD, NO_SERVER, paymentXdr, readback, type Run, sha256, tokenWasm } from "../helpers/cli.ts";
 import { serve } from "../helpers/server.ts";
-import { hasSecretKey } from "../../src/secrets.ts";
+import { secretCases } from "../../../readback-core/tests/helpers/secret-cases.ts";
+import { hasRecoveryWords, hasSecretKey } from "../../src/secrets.ts";
 
 const secret = Keypair.random().secret();
 const groups = secret.match(/.{4}/g) ?? [];
@@ -68,6 +69,11 @@ describe.concurrent("a secret key", () => {
     expect(run.stderr).toMatch(/secret key/);
     expect(run.stderr).toMatch(/history of this terminal/);
   });
+});
+
+// CLI-25: readback-web tests its copy of the rules with the same list.
+it.each(secretCases())("the same answer as the web page: $name", ({ text, secret: expected }) => {
+  expect(hasSecretKey([text]) || hasRecoveryWords([text])).toBe(expected);
 });
 
 it("stops the command before it writes a file", async () => {
