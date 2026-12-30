@@ -60,7 +60,7 @@ This is version 0.1.0. It follows a **draft** standard, the Stellar proposal "Co
 
 ## For developers
 
-You need Node 22.12 or later. This repo uses `readback-core` through `file:../readback-core`. Put the two repos in one parent folder. CI does the same: it checks out `readback-core` from the same GitHub owner into a folder beside this one.
+To use this package, you need Node 22.12 or later. To develop it, you need Node 22.18 or later. This repo uses `readback-core` through `file:../readback-core`. Put the two repos in one parent folder. CI does the same: it checks out `readback-core` from the same GitHub owner into a folder beside this one.
 
 ```sh
 # in the parent folder of the repos
@@ -76,6 +76,8 @@ cd readback-cli && npm ci && npm run build
 | `npm test` | Runs the unit and integration tests |
 
 The unit tests run `dist/main.js`, so build before you test.
+
+More documents: [roadmap](ROADMAP.md), [project structure](docs/project_structure.md), [constraints for AI agents](docs/Constraints.md), [architecture](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md), [data flow](https://github.com/stellar-readback/readback-core/blob/main/docs/FLOW.md) and [decisions](https://github.com/stellar-readback/readback-core/blob/main/docs/Decision.md).
 
 ## The four repos
 
