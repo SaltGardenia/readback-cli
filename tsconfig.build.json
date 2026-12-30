@@ -7,5 +7,14 @@
   },
   "include": [
     "src"
+  ],
+  "exclude": [
+    "src/print",
+    "src/cautions.ts",
+    "src/input.ts",
+    "src/messages.ts",
+    "src/phrase-pack.ts",
+    "src/reviews.ts",
+    "src/secrets.ts"
   ]
 }
