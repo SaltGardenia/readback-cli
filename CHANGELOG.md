@@ -14,3 +14,4 @@
 - A GitHub Action for `check` (the copyable YAML example is held back from `README.md` until npm release).
 - `readback show` reads the transaction from standard input, with `-` or a pipe.
 - `show` says that an amount is 0 or the largest number, and that a time is in the past.
+- `show` says when an operation has a value that this version does not know.
