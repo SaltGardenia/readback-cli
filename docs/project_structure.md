@@ -42,9 +42,11 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 │   ├── reviews.ts             Reads review files for `show` (draft status and listed contracts)
 │   ├── phrase-pack.ts         Reads and checks phrase packs for `show` (CLI-16 default pack still planned)
 │   ├── text.ts                clean(), output functions, UsageError
-│   ├── print/                 Scaffold: output for conditions and classic operations
-│   ├── input.ts               Scaffold: argument or standard input
-│   └── messages.ts            Scaffold: fixed text in three languages
+│   ├── print/                 Output formatters for conditions and classic operations
+│   │   ├── conditions.ts      Formats fee, memo, time/ledger/sequence limits and extra signers
+│   │   └── operations.ts      Formats explained classic operations
+│   ├── messages.ts            Fixed `readback show` text in English, Spanish and French
+│   └── input.ts               Scaffold: argument or standard input
 ├── tests/
 │   ├── helpers/
 │   │   ├── cli.ts             Starts the built command, makes folders and sample files
@@ -81,7 +83,7 @@ Do not edit these by hand.
 | A test with no server | `tests/unit/` |
 | A test with contract data | `tests/integration/`, with `serve()` |
 
-The working code in `src/` has no subfolders. `src/print/` is a scaffold. There are no label files in this repo.
+`src/print/` holds output formatters for `show`. There are no label files in this repo.
 
 ## Planned
 
@@ -99,12 +101,9 @@ Use these steps to start such a task:
 | `src/input.ts` | CLI-18 | scaffold |
 | `src/phrase-pack.ts`: only `DefaultPack` | CLI-16 | planned |
 | `src/cautions.ts`: only `extreme_value` | CLI-19 | planned |
-| `src/messages.ts` | CLI-15 | scaffold |
-| `src/print/conditions.ts` | CLI-12 | scaffold |
-| `src/print/operations.ts` | CLI-13 | scaffold |
 | `tests/unit/phrase-pack.test.ts`: only the default pack line | CLI-16 | scaffold |
 | `tests/integration/cautions.test.ts`: only extreme value lines | CLI-19 | scaffold |
-| `tests/unit/input.test.ts`, `messages.test.ts`, `print/` | The task of the file with the same name | scaffold |
+| `tests/unit/input.test.ts` | CLI-18 | scaffold |
 | `tests/package/` | CLI-21 | scaffold |
 
 ### Tasks with no new file
@@ -113,7 +112,6 @@ These tasks change files that exist, so there is no scaffold for them.
 
 | Task | File |
 |---|---|
-| CLI-14 | `src/show.ts` |
 | CLI-20 | `package.json` |
 | CLI-23 | `action.yml`, `README.md` |
 

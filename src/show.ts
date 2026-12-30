@@ -1,12 +1,16 @@
 import {
-  type AuthEntryView, type AuthNodeView, en, type InvocationView, type Line, parseDescriptor, type PhrasePack,
-  readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence, type TransactionView,
+  type AuthEntryView, type AuthNodeView, type DelegateView, en, type InvocationView, type Line, parseDescriptor,
+  type PhrasePack, readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence,
+  type TransactionView,
 } from "stellar-readback";
 import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
 import { callCautions } from "./cautions.ts";
 import { jsonFiles, readText } from "./files.ts";
+import { messagesFor, type ShowMessages } from "./messages.ts";
 import { chooseNetwork, type Network, type NetworkOptions, verifyNetwork } from "./network.ts";
 import { readPack } from "./phrase-pack.ts";
+import { formatConditions } from "./print/conditions.ts";
+import { formatOperation } from "./print/operations.ts";
 import { findLabelSource, readReviews, type Review } from "./reviews.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
@@ -67,11 +71,13 @@ function watch(
 
 class Printer {
   private readonly pack: PhrasePack;
+  private readonly msg: ShowMessages;
   private readonly reviews: ReadonlyMap<string, Review>;
   private readonly hashes: ReadonlyMap<string, string>;
 
   constructor(pack: PhrasePack, reviews: ReadonlyMap<string, Review>, hashes: ReadonlyMap<string, string>) {
     this.pack = pack;
+    this.msg = messagesFor(pack.locale);
     this.reviews = reviews;
     this.hashes = hashes;
   }
@@ -81,9 +87,9 @@ class Printer {
     const width = Math.max(0, ...lines.map((l) => label(l).length));
     for (const line of lines) {
       const noteText = line.unverified
-        ? `  (unverified: the token contract gives this name and scale${line.tokenContract === undefined ? "" : `; token contract ${clean(line.tokenContract)}`})`
+        ? this.msg.unverified(line.tokenContract === undefined ? undefined : clean(line.tokenContract))
         : line.tokenFailed
-          ? "  (token scale could not be read from the network)"
+          ? this.msg.tokenFailed
           : "";
       out(`${indent}${label(line).padEnd(width)}  ${clean(line.value)}${noteText}`);
     }
@@ -93,44 +99,44 @@ class Printer {
     out(`${indent}${clean(toSentence(view, this.pack))}`);
     const inner = `${indent}  `;
     this.rows([
-      { label: "Contract", value: view.contract },
-      ...(view.assetLabel === undefined ? [] : [{ label: "Asset", value: view.assetLabel }]),
-      { label: "Function", value: view.functionName },
+      { label: this.msg.contract, value: view.contract },
+      ...(view.assetLabel === undefined ? [] : [{ label: this.msg.asset, value: view.assetLabel }]),
+      { label: this.msg.function, value: view.functionName },
       ...(view.described ? view.fields.map((f) => ({ ...f, label: (Object.hasOwn(this.pack.labels, f.label) ? this.pack.labels[f.label] : undefined) ?? f.label })) : []),
     ], inner, false);
     if (view.described) {
       const source = findLabelSource(view.contract, this.hashes.get(view.contract), this.reviews);
       if (source.kind === "listed") {
-        out(clean(`${inner}Labels: ${source.name}.${source.status === "draft" ? " Draft: no person has reviewed them." : ""}`));
+        out(clean(`${inner}${this.msg.labelsListed(source.name, source.status === "draft")}`));
       } else if (source.kind === "same_code") {
-        out(clean(`${inner}CAUTION: These labels were written for another contract with the same code.${source.status === "draft" ? " Draft: no person has reviewed them." : ""}`));
+        out(clean(`${inner}${this.msg.labelsSameCode(source.status === "draft")}`));
       }
       for (const caution of callCautions(view, operationSource)) {
         switch (caution.kind) {
           case "payer":
-            out(clean(`${inner}CAUTION: This call approves spending from ${caution.payer}, not the transaction account ${caution.source}.`));
+            out(clean(`${inner}${this.msg.differentPayer(caution.payer, caution.source)}`));
             break;
           case "omitted_parameters":
-            out(`${inner}+${caution.count} more in the raw call`);
+            out(`${inner}${this.msg.omitted(caution.count)}`);
             break;
           case "unshown_members":
-            out(`${inner}CAUTION: ${caution.count} struct or tuple ${caution.count === 1 ? "member has" : "members have"} no label. Read ${caution.count === 1 ? "it" : "them"} in the raw call.`);
+            out(`${inner}${this.msg.unshownMembers(caution.count)}`);
             break;
           case "unshown_items":
-            out(`${inner}CAUTION: ${caution.count} list ${caution.count === 1 ? "item has" : "items have"} no label. Read ${caution.count === 1 ? "it" : "them"} in the raw call.`);
+            out(`${inner}${this.msg.unshownItems(caution.count)}`);
             break;
           case "extreme_value":
             break;
         }
       }
     }
-    out(`${inner}Raw call`);
+    out(`${inner}${this.msg.rawCall}`);
     this.rows(view.raw, `${inner}  `, false);
   }
 
   node(node: AuthNodeView, indent: string): void {
     if ("kind" in node.invocation) {
-      out(`${indent}Create a contract. Readback does not explain this.`);
+      out(`${indent}${this.msg.creation}`);
       this.rows(node.invocation.raw, `${indent}  `, false);
     } else {
       this.call(node.invocation, indent);
@@ -138,27 +144,58 @@ class Printer {
     for (const child of node.children) this.node(child, `${indent}    `);
   }
 
+  private delegates(list: DelegateView[], indent: string): void {
+    for (const item of list) {
+      out(`${indent}- ${clean(item.address)}`);
+      if (item.delegates.length > 0) this.delegates(item.delegates, `${indent}  `);
+    }
+  }
+
   entry(entry: AuthEntryView, indent: string): void {
-    out(`${indent}Permission from ${clean(entry.authorizer ?? "an account that this data does not name")}`);
-    if (entry.expirationLedger !== null) out(`${indent}  Expires at ledger ${entry.expirationLedger}`);
-    if (entry.addressNotSigned) out(`${indent}  The signature does not cover the account address (old type of permission).`);
+    out(`${indent}${this.msg.permissionFrom(entry.authorizer === null ? null : clean(entry.authorizer))}`);
+    if (entry.delegates && entry.delegates.length > 0) {
+      out(`${indent}  ${this.msg.delegatesLabel}`);
+      this.delegates(entry.delegates, `${indent}    `);
+    }
+    if (entry.expirationLedger !== null) out(`${indent}  ${this.msg.expires(entry.expirationLedger)}`);
+    if (entry.addressNotSigned) out(`${indent}  ${this.msg.addressNotSigned}`);
     this.node(entry.root, `${indent}  `);
   }
 
+  private noteForUnexplained(type: string, rawNote: string): string {
+    if (type === "invokeHostFunction") {
+      return rawNote.includes("uploads") ? this.msg.uploadContract : this.msg.createContract;
+    }
+    return this.msg.notAContractCall;
+  }
+
   transaction(view: TransactionView): void {
-    out(`From ${clean(view.source)}`);
-    if (view.feeSource !== undefined) out(`Fee paid by ${clean(view.feeSource)}`);
+    out(this.msg.from(clean(view.source)));
+    const conditions = formatConditions(view.conditions, this.msg);
+    this.rows([...conditions.fee, ...conditions.memo, ...conditions.time, ...conditions.other], "  ", false);
     for (const op of view.operations) {
-      out("", `Operation ${op.index + 1}: ${op.type}${op.source === null ? "" : ` from ${clean(op.source)}`}`);
-      if (op.invocation) this.call(op.invocation, "  ", op.source ?? view.source);
-      if (op.note !== undefined) out(`  ${op.note}`);
-      if (op.raw) this.rows(op.raw, "    ", false);
+      out("", this.msg.operation(op.index + 1, op.type, op.source === null ? null : clean(op.source)));
+      if (op.invocation) {
+        this.call(op.invocation, "  ", op.source ?? view.source);
+      } else if (op.explanation) {
+        const text = formatOperation(op.explanation, this.msg);
+        out(`  ${clean(text.sentence)}`);
+        this.rows(text.lines, "    ", false);
+        if (text.caution !== undefined) out(`    ${clean(text.caution)}`);
+        if (op.raw) {
+          out(`    ${this.msg.rawCall}`);
+          this.rows(op.raw, "      ", false);
+        }
+      } else {
+        if (op.note !== undefined) out(`  ${this.noteForUnexplained(op.type, op.note)}`);
+        if (op.raw) this.rows(op.raw, "    ", false);
+      }
       for (const entry of op.auth) {
         out("");
         this.entry(entry, "  ");
       }
     }
-    out("", "Labels are statements by their authors. They do not show if a contract is honest.");
+    out("", this.msg.labelsAreStatements);
   }
 }
 
@@ -176,6 +213,7 @@ export async function show(
   if (options.hash && !isHash) throw new UsageError("--hash needs a transaction hash: 64 characters, 0 to 9 and a to f.");
   const network = chooseNetwork(options);
   const pack = options.locale === undefined ? en : readPack(options.locale);
+  const msg = messagesFor(pack.locale);
   const descriptors = loadDescriptors(options.descriptors);
   const reviews = readReviews(options.reviews, options.descriptors);
 
@@ -218,9 +256,8 @@ export async function show(
   if (rpcFailure instanceof UsageError) throw rpcFailure;
 
   if (failed) {
-    const message = "This transaction FAILED. It did not do what is shown here. The network charged only the fee.";
-    if (options.json) note(message);
-    else out(message, "");
+    if (options.json) note(msg.failed);
+    else out(msg.failed, "");
   }
   if (options.json) out(JSON.stringify(view ?? entry, null, 2));
   else if (view) new Printer(pack, reviews, hashes).transaction(view);

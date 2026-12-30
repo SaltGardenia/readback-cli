@@ -6,7 +6,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { en } from "stellar-readback";
 import { describe, expect, it, onTestFinished } from "vitest";
 import {
-  addr, ALICE, APP, authEntry, BOB, CAROL, credentials, document, envelope, feeBump, fnSpec, i128, invocationJson, invokeOp, type Json,
+  account, addr, ALICE, APP, authEntry, BOB, CAROL, credentials, document, envelope, feeBump, fnSpec, i128, invocationJson, invokeOp, type Json,
   legacyPreimage, preimageWithAddress, TESTNET, TOKEN, USDC, USDC_ISSUER, USDC_SAC, vecOf,
 } from "../../../readback-core/tests/helpers/build.ts";
 import { FakeLedger, type Params, wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
@@ -126,6 +126,26 @@ describe("permissions", () => {
     expect(old.stdout).toContain(en.reasons.legacy_preimage);
     expect(old.stdout).not.toContain("25 POOL");
     expect(old.stdout).toMatch(/signature does not cover/i);
+  });
+
+  it("prints delegate accounts below the main authorizer (CLI-14)", async () => {
+    const { show } = await setUp();
+    const dave = account(4);
+    const creds: Json = {
+      address_with_delegates: {
+        address_credentials: { address: ALICE, nonce: "7", signature_expiration_ledger: 5000, signature: "void" },
+        delegates: [
+          { address: BOB, signature: "void", nested_delegates: [{ address: dave, signature: "void", nested_delegates: [] }] },
+          { address: CAROL, signature: "void", nested_delegates: [] },
+        ],
+      },
+    };
+    const run = await show(envelope([invokeOp(send(), [authEntry(creds, invocationJson(send()))])]));
+    expect(run.code).toBe(0);
+    const perm = run.stdout.slice(run.stdout.indexOf(`Permission from ${ALICE}`));
+    expect(perm).toContain(BOB);
+    expect(perm).toContain(CAROL);
+    expect(perm).toContain(dave);
   });
 
   it("an entry for the other network is incorrect use", async () => {
