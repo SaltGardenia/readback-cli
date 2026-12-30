@@ -18,7 +18,7 @@ If a task belongs to a different repo, add it to the roadmap of that repo.
 
 ## Status
 
-Tasks of this repo: 6 done / 26 total. M0 is not in the count.
+Tasks of this repo: 13 done / 26 total. M0 is not in the count.
 
 ## M0: Done
 
@@ -54,46 +54,43 @@ A result must not hide a value, and an error must not look like a fact. This com
   - Done when: All points in "Done when" of the GitHub issue are complete.
   - Also: Recovery words or a hex key with signs between the parts look like a path, for example `./legal-winner-…`. A message can repeat them. Correct this here.
 
-- [ ] **CLI-5: Show the raw call after a network error**
+- [x] **CLI-5: Show the raw call after a network error**
   - What: Print the raw call from the text, and the network error beside it. Decide the exit code.
   - Why: One failed request removes the full result. The raw values need no network. See [B1](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#121-what-would-break), [R5](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements), [S3](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
   - Owner: agent, after a person agrees. Size: medium. Depends on: nothing.
   - Done when: A test with no server prints each argument of the call and the network error. A script can see the error from the exit code.
 
-- [ ] **CLI-6: Show that a token or label request failed**
+- [x] **CLI-6: Show that a token or label request failed**
   - What: Print the new mark or reason of core.
   - Why: Now the exit code is 0 and there is no error. See [B2](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#121-what-would-break), [S10](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
   - Owner: agent. Size: small. Depends on: [CORE-6](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m1-correct-and-honest-results).
   - Done when: A test with a failed token request prints that the scale could not be read.
 
-- [ ] **CLI-7: Print the correct counts**
+- [x] **CLI-7: Print the correct counts**
   - What: Print the new count of members. Do not call a list position that is not in the call a value.
   - Why: A hidden member has no caution, and a complete call has a false one. See [E2](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss), [E6](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss).
   - Owner: agent. Size: small. Depends on: [CORE-4](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m1-correct-and-honest-results), [CORE-5](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m1-correct-and-honest-results).
   - Done when: Tests cover a hidden struct member and a list that is shorter than the labels.
-  - Scaffold: `src/cautions.ts`, `tests/integration/cautions.test.ts`
 
-- [ ] **CLI-8: Print the mark of an unverified token in the sentence**
+- [x] **CLI-8: Print the mark of an unverified token in the sentence**
   - What: Use the new sentence of core, and print the contract ID of the token.
   - Why: The mark is only beside the field now. See [E4](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss), [R9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements).
   - Owner: agent. Size: small. Depends on: [CORE-7](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m1-correct-and-honest-results).
   - Done when: A test shows the mark and the contract ID in the output for a person.
 
-- [ ] **CLI-9: Add a caution when a different account pays**
+- [x] **CLI-9: Add a caution when a different account pays**
   - What: Compare the address that approves with the source of the operation. For a rule with no `auth`, do not say who pays. Decide also how to show a receiver that is not the source: this is normal in a transfer, but not when a person takes out their own money.
   - Why: The sentence is the same when the money comes from a different account. See [E3](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss).
   - Owner: agent, after a person agrees. Size: small. Depends on: [CORE-8](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m1-correct-and-honest-results).
   - Done when: Tests cover the same account, a different account and a rule with no `auth`.
-  - Scaffold: `src/cautions.ts`, `tests/integration/cautions.test.ts`
 
-- [ ] **CLI-10: Read the review files: status and contracts**
+- [x] **CLI-10: Read the review files: status and contracts**
   - What: Read the review files from a folder. Show the status "draft" for each described call. Name the project only if the contract ID is in the `contracts` list of the review. If not, say that the labels are for the same code in another contract.
   - Why: The CLI never says that labels are a draft. A label file is for the code, and more than one contract can have this code. See [E5](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss), [E11](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss), [R28](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#4-requirements).
   - Owner: agent, after a person agrees. Size: medium. Depends on: nothing.
   - Done when: Tests cover a contract in the list, a contract that is not in the list, and a call with no review file.
-  - Scaffold: `src/reviews.ts`, `tests/integration/reviews.test.ts`
 
-- [ ] **CLI-11: Stop when `--rpc-url` is for a different network**
+- [x] **CLI-11: Stop when `--rpc-url` is for a different network**
   - What: Ask the server for its network one time when a person gives `--rpc-url`.
   - Why: Now a correct asset can look false, because the server is for another network. See [B5](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#121-what-would-break), [S10](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
   - Owner: agent. Size: small. Depends on: [CORE-12](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m1-correct-and-honest-results).
@@ -226,3 +223,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-30 | CLI-25 | New task: two copies of the rules for secrets |
 | 2026-12-30 | CLI-3, CLI-4, CLI-26 | Messages also hide a damaged or divided key. CLI-4 now includes words and hex keys in the form of a path. New task CLI-26: a key inside a file |
 | 2026-12-30 | CLI-2, CLI-4, CLI-17, CLI-24, CLI-26 | Done. Removed pre-release Action YAML snippet from README (CLI-2), added recovery-word detection and divided-hex path hiding (CLI-4), implemented phrase-pack validation in `src/phrase-pack.ts` (CLI-17), replaced "SPEC section" test comments (CLI-24), and redacted secret keys in checked label files and file names (CLI-26) |
+| 2026-12-30 | CLI-5..11 | Done. Printed raw call alongside network errors with exit code 2 (CLI-5), noted failed token scale requests (CLI-6), implemented `src/cautions.ts` for hidden members, out-of-bounds list fields and different-payer cautions (CLI-7, CLI-9), printed inline unverified token mark and full contract ID (CLI-8), implemented `src/reviews.ts` with `--reviews` and sibling `reviews/` auto-discovery (CLI-10), and verified `--rpc-url` network passphrase via `getNetwork` (CLI-11) |

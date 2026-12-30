@@ -10,9 +10,7 @@
   ],
   "exclude": [
     "src/print",
-    "src/cautions.ts",
     "src/input.ts",
-    "src/messages.ts",
-    "src/reviews.ts"
+    "src/messages.ts"
   ]
 }

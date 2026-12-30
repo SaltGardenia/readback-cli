@@ -1,14 +1,16 @@
 // PRD R3, R4, R12, S6, S8: `readback show` with contracts from an RPC server
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { en } from "stellar-readback";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import {
   addr, ALICE, APP, authEntry, BOB, CAROL, credentials, document, envelope, feeBump, fnSpec, i128, invocationJson, invokeOp, type Json,
   legacyPreimage, preimageWithAddress, TESTNET, TOKEN, USDC, USDC_ISSUER, USDC_SAC, vecOf,
 } from "../../../readback-core/tests/helpers/build.ts";
-import { wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
-import { folder, readback } from "../helpers/cli.ts";
+import { FakeLedger, type Params, wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
+import { folder, NO_SERVER, readback } from "../helpers/cli.ts";
 import { serve } from "../helpers/server.ts";
 
 const APP_WASM = wasmWithSpec([fnSpec("pay_all", [["from", "address"], ["amounts", vecOf("i128")]])]);
@@ -46,11 +48,14 @@ describe("a described call", () => {
     expect(run.stdout).not.toMatch(/unverified/i); // the asset is proved by its hash
   });
 
-  it("marks the name and scale that the token contract gives", async () => {
+  it("marks the name and scale that the token contract gives, with its contract ID (CLI-8)", async () => {
     const { show } = await setUp();
     const run = await show(envelope([invokeOp(send())]));
     expect(run.code).toBe(0);
+    const shortToken = `${TOKEN.slice(0, 4)}…${TOKEN.slice(-4)}`;
     expect(run.stdout).toContain("25 POOL");
+    expect(run.stdout).toContain(`25 POOL (unverified, ${shortToken})`);
+    expect(run.stdout).toContain(TOKEN);
     expect(run.stdout).toMatch(/^.*25 POOL.*unverified.*$/m); // on the same line as the amount
   });
 
@@ -74,7 +79,10 @@ describe("a described call", () => {
     const { show, files } = await setUp();
     const pack = { ...en, locale: "xx", intents: { "Send tokens": { title: "Zend", sentence: "Zend {Amount} naar {Recipient}" } }, labels: { Recipient: "Ontvanger" }, reasons: { ...en.reasons, no_descriptor: "Geen uitleg" } };
     const locale = join(folder({ "xx.json": JSON.stringify(pack) }), "xx.json");
-    expect((await show(envelope([invokeOp(send())]), "--locale", locale)).stdout).toMatch(new RegExp(`Zend 25 POOL naar ${BOB}[\\s\\S]*Ontvanger`));
+    const shortToken = `${TOKEN.slice(0, 4)}…${TOKEN.slice(-4)}`;
+    expect((await show(envelope([invokeOp(send())]), "--locale", locale)).stdout).toMatch(
+      new RegExp(`Zend 25 POOL \\(unverified, ${shortToken}\\) naar ${BOB}[\\s\\S]*Ontvanger`),
+    );
     expect(files).not.toBe("");
     expect((await show(envelope([invokeOp({ ...send(), fn: "mint" })]), "--locale", locale)).stdout).toContain("Geen uitleg");
   });
@@ -246,4 +254,72 @@ it("an invalid phrase pack fails with exit 2 and empty stdout before printing or
   expect(run.stderr).not.toMatch(/Unexpected error/i);
   expect(run.stderr.trim().split("\n")).toHaveLength(1);
   expect(ledger.requests).toEqual([]);
+});
+
+describe("network errors, token source failures and wrong network (CLI-5, CLI-6, CLI-11)", () => {
+  async function customServer(handler: (body: { id: unknown; method: string; params: Params }) => { status?: number; json: object }): Promise<string> {
+    const server = createServer((req, res) => {
+      let raw = "";
+      req.on("data", (chunk: Buffer) => { raw += chunk.toString(); });
+      req.on("end", () => {
+        const parsed = JSON.parse(raw) as { id: unknown; method: string; params: Params };
+        const reply = handler(parsed);
+        res.statusCode = reply.status ?? 200;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(reply.json));
+      });
+    });
+    await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+    onTestFinished(() => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => { resolve(); }); }));
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }
+
+  it("prints the raw call and the network error with exit code 2 when the server is unreachable (CLI-5)", async () => {
+    const tx = envelope([invokeOp(send())]);
+    const textRun = await readback("show", tx, "--rpc-url", NO_SERVER);
+    expect(textRun.code).toBe(2);
+    expect(textRun.stderr.trim()).not.toBe("");
+    for (const part of [TOKEN, "transfer", ALICE, BOB, "250000000"]) expect(textRun.stdout).toContain(part);
+
+    const jsonRun = await readback("show", tx, "--rpc-url", NO_SERVER, "--json");
+    expect(jsonRun.code).toBe(2);
+    expect(jsonRun.stderr.trim()).not.toBe("");
+    expect(JSON.parse(jsonRun.stdout)).toMatchObject({
+      source: ALICE,
+      operations: [{ invocation: { contract: TOKEN, functionName: "transfer", described: false } }],
+    });
+    expect(jsonRun.stdout).toContain("250000000");
+  });
+
+  it("says when a token scale request fails (CLI-6)", async () => {
+    const ledger = new FakeLedger();
+    const token = ledger.code(TOKEN_WASM);
+    ledger.instance(TOKEN, { wasm: token }, 100);
+    const files = folder({ "token.json": document(TOKEN_RULE, token) });
+    const url = await customServer((body) => {
+      if (body.method === "simulateTransaction") return { status: 500, json: { error: "down" } };
+      return { json: ledger.reply(body) };
+    });
+
+    const run = await readback("show", envelope([invokeOp(send())]), "--rpc-url", url, "--descriptors", files);
+    expect(run.stdout).toContain("250000000 (raw units)");
+    expect(run.stdout).toMatch(/scale|token/i);
+    expect(run.stdout).toMatch(/could not|failed/i);
+  });
+
+  it("stops with exit code 2 naming both networks when --rpc-url is for another network (CLI-11)", async () => {
+    const ledger = new FakeLedger();
+    const url = await customServer((body) => {
+      if (body.method === "getNetwork") return { json: { jsonrpc: "2.0", id: body.id, result: { passphrase: TESTNET, protocolVersion: 25 } } };
+      return { json: ledger.reply(body) };
+    });
+
+    const wrong = await readback("show", envelope([invokeOp(send())]), "--rpc-url", url);
+    expect(wrong.code).toBe(2);
+    expect(wrong.stderr).toMatch(/public|mainnet/i);
+    expect(wrong.stderr).toMatch(/testnet/i);
+
+    const right = await readback("show", envelope([invokeOp(send())]), "--rpc-url", url, "--network", "testnet");
+    expect(right.code).toBe(0);
+  });
 });

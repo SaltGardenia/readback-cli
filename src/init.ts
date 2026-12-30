@@ -4,7 +4,7 @@ import { specFromWasm, wasmHash } from "stellar-readback";
 import { createRpcResolver } from "stellar-readback/rpc";
 import type * as xdr from "@stellar/stellar-sdk/xdr";
 import { readBytes } from "./files.ts";
-import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { chooseNetwork, type NetworkOptions, verifyNetwork } from "./network.ts";
 import { pathName } from "./paths.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
@@ -58,7 +58,9 @@ export async function init(options: NetworkOptions & { contract?: string; wasm?:
   } else {
     const id = options.contract ?? "";
     if (!/^C[A-Z2-7]{55}$/.test(id)) throw new UsageError("A contract ID starts with C and has 56 characters.");
-    const info = await createRpcResolver(chooseNetwork(options)).contract(id);
+    const network = chooseNetwork(options);
+    await verifyNetwork(network, options);
+    const info = await createRpcResolver(network).contract(id);
     if (info.kind === "stellar_asset") {
       throw new UsageError("This is a Stellar asset contract. Readback explains its token functions with no label file.");
     }

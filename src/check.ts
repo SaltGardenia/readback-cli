@@ -2,7 +2,7 @@ import { type Issue, parseDescriptor, specFromWasm, validateDescriptor, validate
 import { fetchWasm } from "stellar-readback/rpc";
 import type * as xdr from "@stellar/stellar-sdk/xdr";
 import { jsonFiles, readBytes, readText } from "./files.ts";
-import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { chooseNetwork, type NetworkOptions, verifyNetwork } from "./network.ts";
 import { hiddenPath } from "./paths.ts";
 import { hasSecretKey } from "./secrets.ts";
 import { clean, note, out, UsageError } from "./text.ts";
@@ -82,7 +82,10 @@ export async function check(
     specs = async () => null;
   } else {
     const network = chooseNetwork(options);
+    let verified: Promise<void> | undefined;
     specs = async (hash) => {
+      verified ??= verifyNetwork(network, options);
+      await verified;
       const wasm = await fetchWasm(network, hash);
       return wasm && { spec: specFromWasm(wasm) };
     };

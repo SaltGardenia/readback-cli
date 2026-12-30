@@ -8,4 +8,6 @@
 - Error messages do not repeat an incorrect argument. They repeat a path only if it cannot be a secret, including divided hex keys and recovery-word paths.
 - `check` refuses label files whose name or contents contain a secret key, without printing the key.
 - `show --locale` checks the full form of a phrase pack before any output is printed.
+- `show` prints the raw call alongside the network error (exit code 2) when RPC is unreachable, notes when a token scale request failed, shows hidden member and different-payer cautions, excludes out-of-bounds list positions from unlabelled parameter counts, displays unverified token contract IDs, and reads review files (`--reviews` or sibling `reviews/`) for draft status and project names.
+- Commands verify `--rpc-url` against the selected network via `getNetwork` and stop with exit code 2 on mismatch.
 - A GitHub Action for `check` (the copyable YAML example is held back from `README.md` until npm release).
