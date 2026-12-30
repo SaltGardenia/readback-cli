@@ -18,10 +18,16 @@ readback init --contract CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDD
 readback check descriptors
 ```
 
-**Show a transaction.** Give the transaction text, or the hash of a recent transaction.
+**Show a transaction.** Give the transaction text.
 
 ```sh
 readback show <transaction> --descriptors descriptors
+```
+
+For a recent transaction, you can give its hash with `--hash`. The network server gets the hash. A private key can look the same as a hash, so without `--hash` the tool stops and sends nothing.
+
+```sh
+readback show --hash <transaction hash> --descriptors descriptors
 ```
 
 If a transaction failed on the network, the first line says so.

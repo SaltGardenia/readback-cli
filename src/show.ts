@@ -119,12 +119,19 @@ class Printer {
 }
 
 export async function show(
-  input: string, options: NetworkOptions & { descriptors?: string; locale?: string; json?: boolean },
+  input: string, options: NetworkOptions & { descriptors?: string; locale?: string; json?: boolean; hash?: boolean },
 ): Promise<number> {
   const text = input.trim();
   if (/^S[A-Z2-7]{55}$/.test(text)) {
     throw new UsageError("This looks like a secret key. Never give a secret key to a tool. Clear it from the history of this terminal.");
   }
+  // A raw private key can have the same form as a hash. Thus nothing is sent before the person says that it is a hash.
+  const isHash = /^[0-9a-f]{64}$/i.test(text);
+  if (isHash && !options.hash) {
+    throw new UsageError("This can be a transaction hash or a private key, because both can look the same. Nothing was sent. "
+      + "If it is a transaction hash, add --hash. If it is a private key, never send it, and clear it from the history of this terminal.");
+  }
+  if (options.hash && !isHash) throw new UsageError("--hash needs a transaction hash: 64 characters, 0 to 9 and a to f.");
   const network = chooseNetwork(options);
   const pack = options.locale === undefined ? en : readPack(options.locale);
   const descriptors = loadDescriptors(options.descriptors);
@@ -132,7 +139,7 @@ export async function show(
   let envelope = text;
   let asOfLedger: number | undefined;
   let failed = false;
-  if (/^[0-9a-f]{64}$/i.test(text)) {
+  if (isHash) {
     const found = await findTransaction(network, text);
     if (found.status === "not_found") throw new UsageError("The RPC server does not have this transaction. It keeps only some days of history.");
     envelope = found.envelopeXdr;

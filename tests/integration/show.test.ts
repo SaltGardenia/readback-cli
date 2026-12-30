@@ -132,16 +132,16 @@ describe("a transaction hash", () => {
   it("a transaction that failed says so before the sentence", async () => {
     const { show, ledger } = await setUp();
     ledger.ran(HASH, envelope([invokeOp(send())]), 500, "FAILED");
-    const run = await show(HASH);
+    const run = await show(HASH, "--hash");
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/failed[\s\S]*Send 25 POOL/i);
-    expect((await show(HASH, "--json")).all).toMatch(/failed/i);
+    expect((await show(HASH, "--hash", "--json")).all).toMatch(/failed/i);
   });
 
   it("a transaction that ran does not say failed", async () => {
     const { show, ledger } = await setUp();
     ledger.ran(HASH, feeBump([invokeOp(send())], ALICE, CAROL), 500, "SUCCESS");
-    const run = await show(HASH);
+    const run = await show(HASH, "--hash");
     expect(run.stdout).toContain("25 POOL");
     expect(run.stdout).toContain(CAROL);
     expect(run.stdout).not.toMatch(/failed/i);
@@ -150,14 +150,44 @@ describe("a transaction hash", () => {
   it("a contract that changed after the transaction is raw (SPEC rule 2.7)", async () => {
     const { show, ledger } = await setUp();
     ledger.ran(HASH, envelope([invokeOp(send())]), 99, "SUCCESS"); // the instance changed at ledger 100
-    const run = await show(HASH);
+    const run = await show(HASH, "--hash");
     expect(run.stdout).toContain(en.reasons.state_changed_since);
     expect(run.stdout).not.toContain("25 POOL");
   });
 
   it("a hash that the server does not have gives exit code 2", async () => {
     const { show } = await setUp();
-    expect((await show(HASH)).code).toBe(2);
+    const run = await show(HASH, "--hash");
+    expect(run.code).toBe(2);
+    expect(run.stderr).toContain("does not have this transaction");
+  });
+
+  it.each<[string, (key: string) => string]>([
+    ["lower case", (key) => key],
+    ["upper case", (key) => key.toUpperCase()],
+    ["with spaces around it", (key) => ` ${key}\n`],
+  ])("without --hash, a raw private key is not sent and not repeated: %s", async (_name, change) => {
+    const { show, ledger } = await setUp();
+    const key = Buffer.from(Keypair.random().rawSecretKey()).toString("hex");
+    for (const more of [[], ["--json"]]) {
+      const run = await show(change(key), ...more);
+      expect(run.code).toBe(2);
+      expect(run.stdout).toBe("");
+      expect(run.stderr).toContain("--hash");
+      expect(run.stderr).toMatch(/private key/i);
+      expect(run.all.toLowerCase()).not.toContain(key);
+    }
+    expect(ledger.requests).toEqual([]);
+  });
+
+  it("--hash refuses text that is not a hash, and a secret key gets its own warning", async () => {
+    const { show, ledger } = await setUp();
+    expect((await show(envelope([invokeOp(send())]), "--hash")).code).toBe(2);
+    expect((await show(HASH.slice(1), "--hash")).code).toBe(2);
+    const secret = await show(Keypair.random().secret(), "--hash");
+    expect(secret.code).toBe(2);
+    expect(secret.stderr).toContain("looks like a secret key");
+    expect(ledger.requests).toEqual([]);
   });
 });
 

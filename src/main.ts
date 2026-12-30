@@ -16,7 +16,8 @@ Commands
       --offline           Use no network. Check only the format of each file
       --json              Print a report for other tools
   readback show <transaction>                   Show what a transaction does
-      <transaction> is base64 XDR, or the hash of a recent transaction
+      <transaction> is base64 XDR
+      --hash              <transaction> is the hash of a recent transaction. The RPC server gets it
       --descriptors <dir> Use the label files in this folder
       --locale <file>     Use this phrase pack
       --json              Print the view for other tools
@@ -56,7 +57,7 @@ async function run(args: string[]): Promise<number> {
     case "show": {
       const { values, positionals } = parseArgs({
         args: rest, allowPositionals: true,
-        options: { ...NETWORK, descriptors: { type: "string" }, locale: { type: "string" }, json: { type: "boolean" } },
+        options: { ...NETWORK, descriptors: { type: "string" }, locale: { type: "string" }, json: { type: "boolean" }, hash: { type: "boolean" } },
       });
       const [input, ...more] = positionals;
       if (input === undefined || more.length > 0) throw new UsageError("Give one transaction.");
