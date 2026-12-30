@@ -13,7 +13,6 @@
     "src/cautions.ts",
     "src/input.ts",
     "src/messages.ts",
-    "src/phrase-pack.ts",
     "src/reviews.ts"
   ]
 }

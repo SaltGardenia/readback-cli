@@ -3,6 +3,8 @@ import { fetchWasm } from "stellar-readback/rpc";
 import type * as xdr from "@stellar/stellar-sdk/xdr";
 import { jsonFiles, readBytes, readText } from "./files.ts";
 import { chooseNetwork, type NetworkOptions } from "./network.ts";
+import { hiddenPath } from "./paths.ts";
+import { hasSecretKey } from "./secrets.ts";
 import { clean, note, out, UsageError } from "./text.ts";
 
 export interface Problem extends Issue {
@@ -21,7 +23,21 @@ export interface FileReport {
 
 type SpecSource = (hash: string) => Promise<{ spec: xdr.ScSpecEntry[] | null } | null>;
 
+const secretReport = (file: string, message: string): FileReport => ({
+  file,
+  ok: false,
+  checkedAgainst: [],
+  notChecked: [],
+  problems: [{ code: "secret_key", message, path: [], function: null }],
+});
+
 export async function checkText(file: string, text: string, specs: SpecSource): Promise<FileReport> {
+  if (hasSecretKey([file])) {
+    return secretReport(hiddenPath("a file"), "The file name looks like it contains a secret key. Remove it and never store a secret key in a label file.");
+  }
+  if (hasSecretKey([text])) {
+    return secretReport(file, "This file contains text that looks like a secret key. Remove it and never store a secret key in a label file.");
+  }
   const parsed = parseDescriptor(text);
   if (!parsed.ok) {
     return { file, ok: false, checkedAgainst: [], notChecked: [], problems: parsed.errors.map((e) => ({ ...e, function: null })) };
@@ -73,8 +89,10 @@ export async function check(
   }
 
   const reports: FileReport[] = [];
-  for (const file of files) {
-    const report = await checkText(file, readText(file), specs);
+  for (const [index, file] of files.entries()) {
+    const report = hasSecretKey([file])
+      ? secretReport(hiddenPath(`file ${index + 1}`), "The file name looks like it contains a secret key. Remove it and never store a secret key in a label file.")
+      : await checkText(file, readText(file), specs);
     if (given !== null && report.checkedAgainst.length === 0 && report.problems.every((p) => p.function !== null)) {
       report.ok = false;
       report.problems.push({ code: "wasm_not_listed", message: `The file does not list the given Wasm, ${given}.`, path: ["wasm_hashes"], function: null });

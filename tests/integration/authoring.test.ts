@@ -1,6 +1,7 @@
-// The way of a developer: init, edit, check, and then readback-core uses the file (SPEC section 8)
+// The way of a developer: init, edit, check, and then readback-core uses the file (PRD R20, R21)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
 import { parseDescriptor, readInvocation, specFromWasm, validateDescriptor } from "stellar-readback";
 import { describe, expect, it } from "vitest";
 import { addr, ALICE, APP, BOB, fnSpec, i128, PUBLIC, vals, XLM_SAC } from "../../../readback-core/tests/helpers/build.ts";
@@ -81,5 +82,49 @@ describe("check with the network", () => {
   it("a network error gives exit code 2, not a pass", async () => {
     const { file } = await draft();
     expect((await readback("check", file, "--rpc-url", NO_SERVER)).code).toBe(2);
+  });
+
+  it("redacts a secret key inside a checked file or filename while keeping exit code 1 and FileReport JSON (CLI-26)", async () => {
+    const { url, hash } = await draft();
+    const secret = Keypair.random().secret();
+    const hidden = secret.toLowerCase();
+    const assertNoLeak = (output: string): void => {
+      const compact = output.toLowerCase().replace(/\s/g, "");
+      for (let start = 0; start + 12 <= hidden.length; start += 4) expect(compact).not.toContain(hidden.slice(start, start + 12));
+    };
+
+    const dir = folder({
+      "bad-fn.json": JSON.stringify({
+        version: 1,
+        wasm_hashes: [hash],
+        functions: { [secret]: { intent: "Send tokens", fields: [{ path: ["to"], label: "Recipient" }] } },
+      }),
+      [`${secret}.json`]: JSON.stringify({
+        version: 1,
+        wasm_hashes: [hash],
+        functions: { transfer: { intent: "Send tokens", fields: [{ path: ["to"], label: "Recipient" }] } },
+      }),
+    });
+
+    const textRun = await readback("check", dir, "--rpc-url", url);
+    expect(textRun.code).toBe(1);
+    assertNoLeak(textRun.all);
+
+    const jsonRun = await readback("check", dir, "--rpc-url", url, "--json");
+    expect(jsonRun.code).toBe(1);
+    assertNoLeak(jsonRun.all);
+    const parsed = JSON.parse(jsonRun.stdout) as {
+      ok: boolean;
+      files: { file: string; ok: boolean; checkedAgainst: string[]; notChecked: string[]; problems: unknown[] }[];
+    };
+    expect(parsed.ok).toBe(false);
+    expect(parsed.files).toHaveLength(2);
+    for (const file of parsed.files) {
+      expect(file.ok).toBe(false);
+      expect(typeof file.file).toBe("string");
+      expect(Array.isArray(file.checkedAgainst)).toBe(true);
+      expect(Array.isArray(file.notChecked)).toBe(true);
+      expect(file.problems.length).toBeGreaterThan(0);
+    }
   });
 });

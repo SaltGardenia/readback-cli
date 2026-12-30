@@ -1,4 +1,4 @@
-// SPEC section 5 and section 4 (decisions): `readback show` with contracts from an RPC server
+// PRD R3, R4, R12, S6, S8: `readback show` with contracts from an RPC server
 import { join } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { en } from "stellar-readback";
@@ -147,7 +147,7 @@ describe("a transaction hash", () => {
     expect(run.stdout).not.toMatch(/failed/i);
   });
 
-  it("a contract that changed after the transaction is raw (SPEC rule 2.7)", async () => {
+  it("a contract that changed after the transaction is raw (PRD R12)", async () => {
     const { show, ledger } = await setUp();
     ledger.ran(HASH, envelope([invokeOp(send())]), 99, "SUCCESS"); // the instance changed at ledger 100
     const run = await show(HASH, "--hash");
@@ -191,7 +191,7 @@ describe("a transaction hash", () => {
   });
 });
 
-it("sends no pasted transaction and no argument to the server (SPEC rule 2.6)", async () => {
+it("sends no pasted transaction and no argument to the server (PRD S6)", async () => {
   const { show, ledger } = await setUp();
   const text = envelope([invokeOp(send())]);
   expect((await show(text)).stdout).toContain("25 POOL");
@@ -212,5 +212,38 @@ it("a secret key in a sentence or with spaces is not repeated", async () => {
     expect(run.code).toBe(2);
     expect(run.all).not.toContain(secret);
   }
+  expect(ledger.requests).toEqual([]);
+});
+
+it("recovery words make no RPC request and warn to clear terminal history (CLI-4)", async () => {
+  const { show, ledger } = await setUp();
+  const words = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+  const run = await show(words);
+  expect(run.code).toBe(2);
+  expect(run.stdout).toBe("");
+  expect(run.stderr).toMatch(/recovery words/i);
+  expect(run.stderr).toMatch(/history of this terminal/i);
+  for (const word of words.split(" ")) expect(run.all.toLowerCase()).not.toContain(word);
+  expect(ledger.requests).toEqual([]);
+});
+
+it("an invalid phrase pack fails with exit 2 and empty stdout before printing or calling RPC (CLI-17)", async () => {
+  const { show, ledger } = await setUp();
+  const badPack = folder({
+    "no-title.json": JSON.stringify({
+      locale: "en",
+      name: "English",
+      reviewed: false,
+      intents: { "Send tokens": { sentence: "Send {Amount} to {Recipient}" } },
+      labels: en.labels,
+      reasons: en.reasons,
+    }),
+  });
+  const run = await show(envelope([invokeOp(send())]), "--locale", join(badPack, "no-title.json"));
+  expect(run.code).toBe(2);
+  expect(run.stdout).toBe("");
+  expect(run.stderr.trim()).not.toBe("");
+  expect(run.stderr).not.toMatch(/Unexpected error/i);
+  expect(run.stderr.trim().split("\n")).toHaveLength(1);
   expect(ledger.requests).toEqual([]);
 });

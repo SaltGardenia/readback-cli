@@ -4,6 +4,8 @@
 
 - The commands `init`, `check` and `show`.
 - `show` needs `--hash` before it sends a transaction hash, because a private key can look the same.
-- Each command stops if one argument has a secret key. The output does not repeat the key.
-- Error messages do not repeat an incorrect argument. They repeat a path only if it cannot be a secret.
-- A GitHub Action for `check`.
+- Each command stops if one argument has a secret key or recovery words. The output does not repeat them.
+- Error messages do not repeat an incorrect argument. They repeat a path only if it cannot be a secret, including divided hex keys and recovery-word paths.
+- `check` refuses label files whose name or contents contain a secret key, without printing the key.
+- `show --locale` checks the full form of a phrase pack before any output is printed.
+- A GitHub Action for `check` (the copyable YAML example is held back from `README.md` until npm release).

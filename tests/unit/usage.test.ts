@@ -1,4 +1,4 @@
-// SPEC section 5: incorrect use and network errors give exit code 2
+// PRD R21, S8: incorrect use and network errors give exit code 2
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

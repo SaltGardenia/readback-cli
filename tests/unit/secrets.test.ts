@@ -1,16 +1,19 @@
-// A secret in any argument is in no output. The recovery words are CLI-4 in ROADMAP.md.
+// A secret in any argument or file is in no output.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { pastedTexts } from "../../../readback-core/tests/helpers/public-cases.ts";
-import { callXdr, folder, GOOD, NO_SERVER, paymentXdr, readback, type Run } from "../helpers/cli.ts";
+import { BAD_INPUT_NAME, callXdr, descriptor, folder, GOOD, NO_SERVER, paymentXdr, readback, type Run, sha256, tokenWasm } from "../helpers/cli.ts";
+import { serve } from "../helpers/server.ts";
 import { hasSecretKey } from "../../src/secrets.ts";
 
 const secret = Keypair.random().secret();
 const groups = secret.match(/.{4}/g) ?? [];
 const hex = Buffer.from(Keypair.random().rawSecretKey()).toString("hex");
-// The public test phrase of BIP-39 (entropy 7f7f…)
+// Public test phrases of BIP-39 (12 words: entropy 7f7f…; 24 words: all-zero entropy)
 const WORDS = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+const WORDS_24 = `${"abandon ".repeat(23)}art`;
 const CONTRACT = "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA";
 
 /** A command that stops. No part of the text that is long enough to help a thief is in its output. */
@@ -168,14 +171,142 @@ describe("a message still helps", () => {
   });
 });
 
-// Scaffold for CLI-4
+// CLI-4: recovery words and secret-like paths
 describe("recovery words", () => {
-  it.todo("12 words from a public test vector give a warning");
-  it.todo("24 words from a public test vector give a warning");
-  it.todo("words with numbers in front give a warning");
-  it.todo("words in separate arguments give a warning");
-  it.todo("a correct transaction gives no warning");
-  it.todo("the warning does not repeat the words");
-  it.todo("the warning says to clear the history of the terminal");
-  it.todo("no file is read and no request is sent");
+  function expectWordsWarning(run: Run, words: string): void {
+    expect(run.code).toBe(2);
+    expect(run.stdout).toBe("");
+    expect(run.stderr).toMatch(/recovery words/i);
+    expect(run.stderr).toMatch(/history of this terminal/i);
+    for (const word of words.split(/\s+/)) expect(run.all.toLowerCase()).not.toContain(word.toLowerCase());
+  }
+
+  it("12 words from a public test vector give a warning", async () => {
+    for (const args of [[WORDS], ["show", WORDS], ["check", WORDS, "--offline"]]) {
+      expectWordsWarning(await readback(...args), WORDS);
+    }
+  });
+
+  it("24 words from a public test vector give a warning", async () => {
+    expectWordsWarning(await readback("show", WORDS_24), WORDS_24);
+  });
+
+  it("words with numbers in front give a warning", async () => {
+    const numbered = WORDS.split(" ").map((word, index) => `${index + 1}. ${word}`).join(" ");
+    expectWordsWarning(await readback("show", numbered), WORDS);
+  });
+
+  it("words in separate arguments give a warning", async () => {
+    expectWordsWarning(await readback("show", ...WORDS.split(" ")), WORDS);
+    expectWordsWarning(await readback("check", ...WORDS.split(" ")), WORDS);
+  });
+
+  it("recovery words formatted as a path give a warning and are not repeated", async () => {
+    const asPath = `./${WORDS.replaceAll(" ", "-")}`;
+    expectWordsWarning(await readback("check", asPath, "--offline"), WORDS);
+  });
+
+  it("a hex key with signs formatted as a path is not repeated", async () => {
+    const dashed = `./${hex.replace(/(.{8})/g, "$1-").slice(0, -1)}`;
+    const run = await readback("check", dashed, "--offline");
+    expect(run.code).toBe(2);
+    expect(run.stdout).toBe("");
+    const output = run.all.toLowerCase().replace(/[^a-z0-9]/g, "");
+    for (let start = 0; start + 12 <= hex.length; start += 4) expect(output).not.toContain(hex.slice(start, start + 12));
+  });
+
+  it("a correct transaction gives no warning", async () => {
+    const run = await readback("show", paymentXdr(), "--rpc-url", NO_SERVER);
+    expect(run.code).toBe(0);
+    expect(run.stderr).not.toMatch(/recovery words/i);
+  });
+
+  it("no file is written and no request is sent", async () => {
+    const dir = folder();
+    const out = join(dir, "out.json");
+    const initRun = await readback("init", "--contract", WORDS, "--out", out);
+    expectWordsWarning(initRun, WORDS);
+    expect(existsSync(out)).toBe(false);
+
+    const { ledger, url } = await serve();
+    const showRun = await readback("show", WORDS, "--rpc-url", url);
+    expectWordsWarning(showRun, WORDS);
+    expect(ledger.requests).toEqual([]);
+  });
+});
+
+// CLI-26: a secret key inside a file that `check` reads is never printed, while keeping exit code 1 and the FileReport JSON shape
+describe("a secret key inside a file", () => {
+  function expectRedactedCheckFailure(run: Run, asJson: boolean): void {
+    expect(run.code).toBe(1);
+    const output = run.all.toLowerCase().replace(/\s/g, "");
+    const hidden = secret.toLowerCase();
+    for (let start = 0; start + 12 <= hidden.length; start += 4) expect(output).not.toContain(hidden.slice(start, start + 12));
+    if (asJson) {
+      const report = JSON.parse(run.stdout) as {
+        ok: boolean;
+        files: { file: string; ok: boolean; checkedAgainst: string[]; notChecked: string[]; problems: { code: string; message: string; path: (string | number)[]; function: string | null }[] }[];
+      };
+      expect(report.ok).toBe(false);
+      expect(report.files.length).toBeGreaterThan(0);
+      for (const file of report.files) {
+        expect(typeof file.file).toBe("string");
+        expect(file.ok).toBe(false);
+        expect(Array.isArray(file.checkedAgainst)).toBe(true);
+        expect(Array.isArray(file.notChecked)).toBe(true);
+        expect(Array.isArray(file.problems)).toBe(true);
+        expect(file.problems.length).toBeGreaterThan(0);
+      }
+    }
+  }
+
+  it.each([false, true])("as a function name (json=%s)", async (asJson) => {
+    const dir = folder({
+      "a.json": descriptor({ [secret]: { intent: "Send tokens", fields: [{ path: ["to"], label: "Recipient" }] } }),
+      "a.wasm": tokenWasm(),
+    });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), ...(asJson ? ["--json"] : []));
+    expectRedactedCheckFailure(run, asJson);
+  });
+
+  it.each([false, true])("as an unknown JSON key (json=%s)", async (asJson) => {
+    const dir = folder({
+      "a.json": descriptor({ transfer: { intent: "Send tokens", [secret]: "x", fields: [{ path: ["to"], label: "Recipient" }] } }),
+    });
+    const run = await readback("check", join(dir, "a.json"), "--offline", ...(asJson ? ["--json"] : []));
+    expectRedactedCheckFailure(run, asJson);
+  });
+
+  it.each([false, true])("as a string value in a field (json=%s)", async (asJson) => {
+    const dir = folder({
+      "a.json": JSON.stringify({
+        version: 1,
+        wasm_hashes: [sha256(tokenWasm())],
+        functions: { transfer: { intent: "Send tokens", fields: [{ path: [secret], label: secret, format: secret }] } },
+      }),
+      "a.wasm": tokenWasm(),
+    });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), ...(asJson ? ["--json"] : []));
+    expectRedactedCheckFailure(run, asJson);
+  });
+
+  it.each([false, true])("as a string value in an otherwise valid label file (json=%s)", async (asJson) => {
+    const dir = folder({
+      "a.json": descriptor({ transfer: { intent: secret, fields: [{ path: ["to"], label: "Recipient" }] } }),
+    });
+    const run = await readback("check", join(dir, "a.json"), "--offline", ...(asJson ? ["--json"] : []));
+    expectRedactedCheckFailure(run, asJson);
+  });
+
+  it.each([false, true])("as a file name inside a checked folder (json=%s)", async (asJson) => {
+    const dir = folder({ [`${secret}.json`]: GOOD });
+    const run = await readback("check", dir, "--offline", ...(asJson ? ["--json"] : []));
+    expectRedactedCheckFailure(run, asJson);
+  });
+
+  it.each([false, true])("as a file name with a failing descriptor inside a checked folder (json=%s)", async (asJson) => {
+    const dir = folder({ [`${secret}.json`]: BAD_INPUT_NAME, "a.wasm": tokenWasm() });
+    const run = await readback("check", dir, "--wasm", join(dir, "a.wasm"), ...(asJson ? ["--json"] : []));
+    expectRedactedCheckFailure(run, asJson);
+  });
 });
