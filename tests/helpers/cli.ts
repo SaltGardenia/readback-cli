@@ -17,14 +17,20 @@ export const NO_SERVER = "http://127.0.0.1:1";
 
 export interface Run { code: number | null; stdout: string; stderr: string; all: string }
 
-export function readback(...args: string[]): Promise<Run> {
+export const readback = (...args: string[]): Promise<Run> => run(args);
+/** Gives the text to standard input, as a pipe does. */
+export const readbackPipe = (input: string, ...args: string[]): Promise<Run> => run(args, input);
+
+function run(args: string[], input?: string): Promise<Run> {
   if (!existsSync(MAIN)) throw new Error(`the command is not built: ${MAIN}`);
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [MAIN, ...args], { env: { PATH: process.env["PATH"], NO_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"], timeout: 25_000 });
+    const child = spawn(process.execPath, [MAIN, ...args], { env: { PATH: process.env["PATH"], NO_COLOR: "1" }, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"], timeout: 25_000 });
+    child.stdin?.on("error", () => { /* the command can stop before it reads everything */ });
+    child.stdin?.end(input);
     let stdout = "";
     let stderr = "";
-    child.stdout.on("data", (data: Buffer) => { stdout += data.toString(); });
-    child.stderr.on("data", (data: Buffer) => { stderr += data.toString(); });
+    child.stdout?.on("data", (data: Buffer) => { stdout += data.toString(); });
+    child.stderr?.on("data", (data: Buffer) => { stderr += data.toString(); });
     child.on("error", reject);
     child.on("close", (code) => { resolve({ code, stdout, stderr, all: stdout + stderr }); });
   });

@@ -18,7 +18,7 @@ If a task belongs to a different repo, add it to the roadmap of that repo.
 
 ## Status
 
-Tasks of this repo: 17 done / 26 total. M0 is not in the count.
+Tasks of this repo: 19 done / 26 total. M0 is not in the count.
 
 ## M0: Done
 
@@ -141,7 +141,7 @@ People check the labels and the words, and the tests cover more cases.
   - Owner: agent. Size: small. Depends on: nothing.
   - Done when: A test with a pack that has no title gives exit code 2, one clear message and no other output.
 
-- [ ] **CLI-18: Read the transaction from standard input**
+- [x] **CLI-18: Read the transaction from standard input**
   - What: Permit `-` or a pipe in place of the argument. Use the same checks for a secret and a hash.
   - Why: An argument stays in the history of the terminal, and it can be too long. See [E17](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss).
   - Owner: agent, after a person agrees. Size: small. Depends on: CLI-3.
@@ -154,8 +154,9 @@ People check the labels and the words, and the tests cover more cases.
   - Owner: agent. Size: small. Depends on: [WEB-23](https://github.com/stellar-readback/readback-web/blob/main/ROADMAP.md#m3-reviews-quality-and-browsers).
   - Done when: Tests cover the same cases as the web task.
   - Scaffold: `src/cautions.ts`, `tests/integration/cautions.test.ts`
+  - Complete: 0, the largest number, and a time in the past. Remains: an end ledger. It needs the current ledger from the RPC server, and a decision about how to find an end ledger, because its field has no format.
 
-- [ ] **CLI-25: Keep the rules for secrets the same in cli and web**
+- [x] **CLI-25: Keep the rules for secrets the same in cli and web**
   - What: Use one shared function, or add a test that gives the same texts to both copies.
   - Why: `src/secrets.ts` here and `lib/input.ts` in `readback-web` have the same rules in two copies. A change in one copy can miss the other. See [S9](https://github.com/stellar-readback/readback-core/blob/main/docs/PRD.md#5-safety-requirements).
   - Owner: agent, after a person agrees. A shared function is a new public export of core. Size: small. Depends on: CLI-4.
@@ -222,3 +223,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-30 | CLI-2, CLI-4, CLI-17, CLI-24, CLI-26 | Done. Removed pre-release Action YAML snippet from README (CLI-2), added recovery-word detection and divided-hex path hiding (CLI-4), implemented phrase-pack validation in `src/phrase-pack.ts` (CLI-17), replaced "SPEC section" test comments (CLI-24), and redacted secret keys in checked label files and file names (CLI-26) |
 | 2026-12-30 | CLI-5..11 | Done. Printed raw call alongside network errors with exit code 2 (CLI-5), noted failed token scale requests (CLI-6), implemented `src/cautions.ts` for hidden members, out-of-bounds list fields and different-payer cautions (CLI-7, CLI-9), printed inline unverified token mark and full contract ID (CLI-8), implemented `src/reviews.ts` with `--reviews` and sibling `reviews/` auto-discovery (CLI-10), and verified `--rpc-url` network passphrase via `getNetwork` (CLI-11) |
 | 2026-12-30 | CLI-12..15 | Done. Printed transaction fee, memo, time/ledger/sequence limits and extra signers in `src/print/conditions.ts` (CLI-12), explained classic operations (`payment`, `createAccount`, `changeTrust`, `setOptions`, `accountMerge`) in `src/print/operations.ts` (CLI-13), printed recursive delegate accounts on permissions in `src/show.ts` (CLI-14), and localized all fixed `readback show` output in English, Spanish and French in `src/messages.ts` (CLI-15) |
+| 2026-12-30 | CLI-18, CLI-19, CLI-25 | Done: `readback show` reads standard input (CLI-18), and one list of texts in the core tests checks the rules for secrets in cli and web (CLI-25). CLI-19 is complete except for the end ledger |

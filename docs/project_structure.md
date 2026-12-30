@@ -38,7 +38,7 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 │   ├── arguments.ts           Reads the options. Messages never repeat an argument
 │   ├── secrets.ts             Finds a secret key or recovery words in the arguments
 │   ├── paths.ts               Decides if a message can repeat a path
-│   ├── cautions.ts            Accurate gap counts and different-payer cautions for `show` (CLI-19 extreme values planned)
+│   ├── cautions.ts            Accurate gap counts different-payer cautions and facts about extreme values for `show`
 │   ├── reviews.ts             Reads review files for `show` (draft status and listed contracts)
 │   ├── phrase-pack.ts         Reads and checks phrase packs for `show` (CLI-16 default pack still planned)
 │   ├── text.ts                clean(), output functions, UsageError
@@ -46,7 +46,7 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 │   │   ├── conditions.ts      Formats fee, memo, time/ledger/sequence limits and extra signers
 │   │   └── operations.ts      Formats explained classic operations
 │   ├── messages.ts            Fixed `readback show` text in English, Spanish and French
-│   └── input.ts               Scaffold: argument or standard input
+│   └── input.ts               The transaction for `show`: argument or standard input
 ├── tests/
 │   ├── helpers/
 │   │   ├── cli.ts             Starts the built command, makes folders and sample files
@@ -78,7 +78,7 @@ Do not edit these by hand.
 | An option for all commands that use the network | `src/network.ts` |
 | Reading of a file | `src/files.ts` |
 | A message about a path | `pathName` in `src/paths.ts` |
-| A rule to find a secret | `src/secrets.ts`, and the same rule in `lib/input.ts` of `readback-web` |
+| A rule to find a secret | `src/secrets.ts`, and the same rule in `lib/input.ts` of `readback-web`. Add the text to `tests/helpers/secret-cases.ts` of `readback-core` |
 | A rule about how a call is explained | `readback-core`, not here |
 | A test with no server | `tests/unit/` |
 | A test with contract data | `tests/integration/`, with `serve()` |
@@ -98,12 +98,10 @@ Use these steps to start such a task:
 
 | Path | Task | State |
 |---|---|---|
-| `src/input.ts` | CLI-18 | scaffold |
 | `src/phrase-pack.ts`: only `DefaultPack` | CLI-16 | planned |
-| `src/cautions.ts`: only `extreme_value` | CLI-19 | planned |
+| `src/cautions.ts`: only the end ledger | CLI-19 | planned |
 | `tests/unit/phrase-pack.test.ts`: only the default pack line | CLI-16 | scaffold |
-| `tests/integration/cautions.test.ts`: only extreme value lines | CLI-19 | scaffold |
-| `tests/unit/input.test.ts` | CLI-18 | scaffold |
+| `tests/integration/cautions.test.ts`: only the end ledger line | CLI-19 | scaffold |
 | `tests/package/` | CLI-21 | scaffold |
 
 ### Tasks with no new file

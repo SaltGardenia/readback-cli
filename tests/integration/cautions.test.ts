@@ -1,4 +1,4 @@
-// CLI-7 (counts) and CLI-9 (different payer); CLI-19 (extreme values) remains todo
+// CLI-7 (counts), CLI-9 (different payer) and CLI-19 (extreme values)
 import { describe, expect, it } from "vitest";
 import {
   addr, ALICE, APP, BOB, CAROL, document, envelope, fnSpec, i128, invokeOp, type Json, struct, structSpec, TOKEN, udt, vecOf,
@@ -115,8 +115,37 @@ describe("the account that pays (CLI-9)", () => {
 });
 
 describe("extreme values", () => {
-  it.todo("a minimum of 0");
-  it.todo("the largest allowance");
-  it.todo("a time in the past");
+  async function trade(minimum: bigint, deadline: number, locale?: string): Promise<string> {
+    const wasm = wasmWithSpec([fnSpec("trade", [["min", "i128"], ["deadline", "u64"]])]);
+    const { ledger, url } = await serve();
+    const hash = ledger.code(wasm);
+    ledger.instance(APP, { wasm: hash }, 100);
+    const files = folder({ "app.json": document({ trade: { intent: "Trade", fields: [
+      { path: ["min"], label: "Minimum", format: "amount", token: { self: true } },
+      { path: ["deadline"], label: "Deadline", format: "timestamp" },
+    ] } }, hash) });
+    const pack = locale === undefined ? [] : ["--locale", `../readback-labels/phrases/${locale}.json`];
+    const tx = envelope([invokeOp({ contract: APP, fn: "trade", args: [i128(minimum), { u64: String(deadline) }] })]);
+    const run = await readback("show", tx, "--rpc-url", url, "--descriptors", files, ...pack);
+    expect(run.code).toBe(0);
+    return run.stdout;
+  }
+  const FUTURE = 4_000_000_000;
+  it("a minimum of 0", async () => {
+    expect(await trade(0n, FUTURE)).toContain("Minimum: this number is 0.");
+  });
+  it("the largest number", async () => {
+    expect(await trade(2n ** 127n - 1n, FUTURE)).toContain("Minimum: this is the largest possible number");
+  });
+  it("a time in the past", async () => {
+    expect(await trade(5n, 1_600_000_000)).toContain("Deadline: this time is in the past");
+  });
+  it("a normal value gives no fact", async () => {
+    expect(await trade(5n, FUTURE)).not.toMatch(/this number is|largest possible|in the past/);
+  });
+  it("in Spanish and French", async () => {
+    expect(await trade(0n, 1_600_000_000, "es")).toMatch(/este número es 0[^]*ya pasó/);
+    expect(await trade(0n, 1_600_000_000, "fr")).toMatch(/ce nombre est 0[^]*date est passée/);
+  });
   it.todo("an end ledger in the past");
 });

@@ -1,6 +1,6 @@
 import { StrKey } from "@stellar/stellar-sdk";
 
-// These rules are the same as in readback-web/lib/input.ts. Change both together.
+// These rules are the same as in readback-web/lib/input.ts. Change both together. `secretCases` of core tests both.
 
 export const PHRASE_WORDS = 12; // the shortest list of recovery words
 

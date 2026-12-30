@@ -1,14 +1,15 @@
-// Scaffold for CLI-18. Not connected. No behaviour yet.
-// Task: https://github.com/stellar-readback/readback-cli/blob/main/ROADMAP.md#m3-reviews-quality-and-browsers
-// What belongs here: the choice between the argument and standard input for `readback show`.
-// The text goes through the same checks for a secret and a hash in both cases.
-
-export type InputSource = { kind: "argument"; text: string } | { kind: "stdin" };
+import { text as readAll } from "node:stream/consumers";
+import { UsageError } from "./text.ts";
 
 /**
- * Planned function. `-` selects standard input.
- *
- * Open question: a run in CI can have a pipe with no data. Is a pipe with no `-` sufficient, or must the person
- * always write `-`? Both forms are in the task.
+ * The transaction for `readback show`: the argument, or standard input for `-` or for a pipe with no argument.
+ * The caller must look for a secret in the text, because it did not come with the arguments.
  */
-export type ChooseInput = (argument: string | undefined, stdinIsTerminal: boolean) => InputSource | null;
+export async function readInput(positionals: readonly string[], stdin: NodeJS.ReadStream): Promise<string> {
+  const [argument, ...more] = positionals;
+  if (more.length > 0) throw new UsageError("Give one transaction.");
+  if (argument !== undefined && argument !== "-") return argument;
+  const text = argument === undefined && stdin.isTTY ? "" : await readAll(stdin);
+  if (text.trim() === "") throw new UsageError("Give one transaction, as an argument or through standard input.");
+  return text;
+}

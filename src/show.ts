@@ -75,15 +75,24 @@ class Printer {
   private readonly reviews: ReadonlyMap<string, Review>;
   private readonly hashes: ReadonlyMap<string, string>;
 
-  constructor(pack: PhrasePack, reviews: ReadonlyMap<string, Review>, hashes: ReadonlyMap<string, string>) {
+  /** Null for a transaction that already ran: its times are always in the past. */
+  private readonly now: number | null;
+
+  constructor(pack: PhrasePack, reviews: ReadonlyMap<string, Review>, hashes: ReadonlyMap<string, string>, now: number | null) {
+    this.now = now;
     this.pack = pack;
     this.msg = messagesFor(pack.locale);
     this.reviews = reviews;
     this.hashes = hashes;
   }
 
+  /** A label in the language of the phrase pack. */
+  private label(label: string): string {
+    return (Object.hasOwn(this.pack.labels, label) ? this.pack.labels[label] : undefined) ?? label;
+  }
+
   private rows(lines: Line[], indent: string, translate: boolean): void {
-    const label = (l: Line): string => clean((translate && Object.hasOwn(this.pack.labels, l.label) ? this.pack.labels[l.label] : undefined) ?? l.label);
+    const label = (l: Line): string => clean(translate ? this.label(l.label) : l.label);
     const width = Math.max(0, ...lines.map((l) => label(l).length));
     for (const line of lines) {
       const noteText = line.unverified
@@ -102,7 +111,7 @@ class Printer {
       { label: this.msg.contract, value: view.contract },
       ...(view.assetLabel === undefined ? [] : [{ label: this.msg.asset, value: view.assetLabel }]),
       { label: this.msg.function, value: view.functionName },
-      ...(view.described ? view.fields.map((f) => ({ ...f, label: (Object.hasOwn(this.pack.labels, f.label) ? this.pack.labels[f.label] : undefined) ?? f.label })) : []),
+      ...(view.described ? view.fields.map((f) => ({ ...f, label: this.label(f.label) })) : []),
     ], inner, false);
     if (view.described) {
       const source = findLabelSource(view.contract, this.hashes.get(view.contract), this.reviews);
@@ -111,7 +120,7 @@ class Printer {
       } else if (source.kind === "same_code") {
         out(clean(`${inner}${this.msg.labelsSameCode(source.status === "draft")}`));
       }
-      for (const caution of callCautions(view, operationSource)) {
+      for (const caution of callCautions(view, operationSource, this.now)) {
         switch (caution.kind) {
           case "payer":
             out(clean(`${inner}${this.msg.differentPayer(caution.payer, caution.source)}`));
@@ -126,6 +135,7 @@ class Printer {
             out(`${inner}${this.msg.unshownItems(caution.count)}`);
             break;
           case "extreme_value":
+            out(clean(`${inner}${this.msg.extreme[caution.fact](this.label(caution.label))}`));
             break;
         }
       }
@@ -171,7 +181,7 @@ class Printer {
 
   transaction(view: TransactionView): void {
     out(this.msg.from(clean(view.source)));
-    const conditions = formatConditions(view.conditions, this.msg);
+    const conditions = formatConditions(view.conditions, this.msg, this.now);
     this.rows([...conditions.fee, ...conditions.memo, ...conditions.time, ...conditions.other], "  ", false);
     for (const op of view.operations) {
       out("", this.msg.operation(op.index + 1, op.type, op.source === null ? null : clean(op.source)));
@@ -259,9 +269,10 @@ export async function show(
     if (options.json) note(msg.failed);
     else out(msg.failed, "");
   }
+  const printer = new Printer(pack, reviews, hashes, isHash ? null : Date.now());
   if (options.json) out(JSON.stringify(view ?? entry, null, 2));
-  else if (view) new Printer(pack, reviews, hashes).transaction(view);
-  else if (entry) new Printer(pack, reviews, hashes).entry(entry, "");
+  else if (view) printer.transaction(view);
+  else if (entry) printer.entry(entry, "");
 
   if (rpcFailure !== undefined) {
     const message = rpcFailure instanceof ReadbackError

@@ -12,3 +12,5 @@
 - `show` prints transaction conditions (fee, fee-bump payer/inner fee, memo or "No memo", time limits or "No time limit", ledger limits, sequence rules, extra signers), explains classic operations (`payment`, `createAccount`, `changeTrust`, `setOptions`, `accountMerge`) with cautions and raw details, prints recursive delegate accounts on permissions, and localizes all fixed output in English, Spanish, and French with `--locale`.
 - Commands verify `--rpc-url` against the selected network via `getNetwork` and stop with exit code 2 on mismatch.
 - A GitHub Action for `check` (the copyable YAML example is held back from `README.md` until npm release).
+- `readback show` reads the transaction from standard input, with `-` or a pipe.
+- `show` says that an amount is 0 or the largest number, and that a time is in the past.
