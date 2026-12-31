@@ -204,6 +204,12 @@ These tasks are not necessary for "100% ready".
   - Owner: agent. Size: small. Depends on: nothing.
   - Done when: A search for "SPEC section" and "SPEC rule" in `tests/` finds nothing, and the tests pass.
 
+- [x] **CLI-27: Show path payments and offers**
+  - What: Print the new explanations of core, and accept an operation type that this version does not know.
+  - Why: They are 82% of the classic operations in a sample of one day. See [D31](https://github.com/stellar-readback/readback-core/blob/main/docs/Decision.md#d31-an-application-shows-an-operation-type-that-it-does-not-know-as-raw-contents).
+  - Owner: agent. Size: medium. Depends on: CORE-36.
+  - Done when: Tests cover each type in three languages, and an unknown type shows its raw contents.
+
 ## Tasks for a person
 
 An agent must not do these: CLI-1, CLI-22.
@@ -226,3 +232,5 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-31 | [CORE-33](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m5-later) | CI gives a warning when a pull request does not change `ROADMAP.md`. It does not stop the pull request |
 | 2026-12-31 | CLI-16 | The project owner accepted the copy of the English texts ([D29](https://github.com/stellar-readback/readback-core/blob/main/docs/Decision.md#d29-the-cli-holds-a-copy-of-the-full-english-texts)). CI now has `readback-labels`, and a test compares the copy with `phrases/en.json` |
 | 2026-12-31 | CLI-16 | Updated the copy of the English texts after a check of the Blend source code |
+| 2026-12-31 | CLI-27 | Showed path payments and offers in three languages. Updated the copy of the English texts |
+| 2026-12-31 | [CORE-39](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md) | CI tests with the branch of a sibling repo when that repo has an open pull request from a branch with the same name |

@@ -64,19 +64,11 @@ async function setUpCall() {
     }, hash),
   });
   const call = { contract: TOKEN, fn: "transfer", args: [addr(ALICE), addr(BOB), i128(10_000_000)] as Json[] };
-  const sellOffer: Json = {
+  const manageData: Json = {
     source_account: null,
-    body: {
-      manage_sell_offer: {
-        selling: "native",
-        buying: { credit_alphanum4: { asset_code: "USDC", issuer: BOB } },
-        amount: "10000000",
-        price: { n: 1, d: 2 },
-        offer_id: "0",
-      },
-    },
+    body: { manage_data: { data_name: "note", data_value: null } },
   };
-  const tx = envelope([invokeOp(call, [authEntry(credentials.v2(ALICE, 4242), invocationJson(call))]), sellOffer], ALICE);
+  const tx = envelope([invokeOp(call, [authEntry(credentials.v2(ALICE, 4242), invocationJson(call))]), manageData], ALICE);
   return { url, descriptors, tx };
 }
 

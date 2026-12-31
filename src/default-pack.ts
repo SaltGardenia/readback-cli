@@ -10,6 +10,7 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
   locale: "en",
   name: "English",
   reviewed: false,
+  ...(en.largest === undefined ? {} : { largest: en.largest }),
   intents: {
     ...en.intents,
     "Swap tokens": {
@@ -23,6 +24,7 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     "Use a lending pool": {
       title: "Use a lending pool",
       sentence: "Use a lending pool. Action 1: {Action 1} {Amount 1}",
+      more: ". Action #: {Action #} {Amount #}",
     },
     "Take a flash loan": {
       title: "Take a flash loan",
@@ -92,6 +94,19 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
       title: "Send tokens to another blockchain",
       sentence: "Destroy {Amount} here and create it again on {Destination}",
     },
+    "Swap tokens in a pool": {
+      title: "Swap tokens in a pool",
+      sentence: "Swap {You pay (raw units)} raw units of one token for at least {Min. received (raw units)} raw units of another token",
+    },
+    "Swap for an exact amount in a pool": {
+      title: "Swap for an exact amount in a pool",
+      sentence: "Swap up to {Max. you pay (raw units)} raw units of one token for {You receive (raw units)} raw units of another token",
+    },
+    "Collect tokens from several farm rounds": {
+      title: "Collect tokens from several farm rounds",
+      sentence: "Collect farm tokens for {Farmer}, rounds: {Round 1}",
+      more: ", {Round #}",
+    },
   },
   labels: same(
     "Amount", "Recipient", "From", "Spender", "Allowance", "Expires (ledger)", "Owner", "Account", "Asset",
@@ -107,6 +122,10 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     "Max. token 1", "Max. token 2", "Max. token 3", "Max. token 4", "Min. pool shares (raw units)",
     "Min. token 1", "Min. token 2", "Min. token 3", "Min. token 4",
     "Supply", "Withdraw", "Supply as collateral", "Withdraw collateral", "Borrow", "Repay",
+    "You pay (raw units)", "Min. received (raw units)", "Max. you pay (raw units)", "You receive (raw units)",
+    "Token that you pay (position in the pool)", "Token that you receive (position in the pool)", "One-time key",
+    "Round 1", "Round 2", "Round 3", "Round 4", "Round 5", "Round 6", "Round 7",
+    "Round 8", "Round 9", "Round 10", "Round 11", "Round 12", "Round 13", "Round 14",
   ),
   reasons: en.reasons,
 };
