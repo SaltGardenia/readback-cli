@@ -20,4 +20,4 @@
 - The English texts for a flash loan, a lending pool and backstop rewards are more exact, as in `readback-labels`.
 - `show` explains path payments and offers in three languages, and shows all actions of a lending pool call in the sentence.
 - An operation type that this version does not know shows its raw contents.
-- Added `--annotations` to `readback check` for GitHub Actions pull-request file annotations, added `wasm` and `annotations` inputs to `action.yml` for checking against locally built Wasm files, and added `docs/github-check.md`.
+- Added `--annotations` to `readback check` for GitHub Actions pull-request file annotations, added `wasm` and `annotations` inputs to `action.yml` for checking against locally built Wasm files, and added `docs/github-check.md`. If the Wasm is new, the check still names each function and argument that does not fit.

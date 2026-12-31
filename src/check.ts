@@ -21,7 +21,8 @@ export interface FileReport {
   problems: Problem[];
 }
 
-type SpecSource = (hash: string) => Promise<{ spec: xdr.ScSpecEntry[] | null } | null>;
+interface FoundSpec { spec: xdr.ScSpecEntry[] | null }
+type SpecSource = (hash: string) => Promise<FoundSpec | null>;
 
 const secretReport = (file: string, message: string): FileReport => ({
   file,
@@ -31,7 +32,8 @@ const secretReport = (file: string, message: string): FileReport => ({
   problems: [{ code: "secret_key", message, path: [], function: null }],
 });
 
-export async function checkText(file: string, text: string, specs: SpecSource): Promise<FileReport> {
+/** `given` is the interface of the Wasm file from the user. It is used when the label file does not list that Wasm yet. */
+export async function checkText(file: string, text: string, specs: SpecSource, given?: FoundSpec): Promise<FileReport> {
   if (hasSecretKey([file])) {
     return secretReport(hiddenPath("a file"), "The file name looks like it contains a secret key. Remove it and never store a secret key in a label file.");
   }
@@ -61,7 +63,10 @@ export async function checkText(file: string, text: string, specs: SpecSource): 
     if (found.spec) collect(validateDescriptor(document, found.spec).invalid);
     else problems.set(hash, { code: "spec_missing", message: `The Wasm ${hash} has no readable interface.`, path: [], function: null });
   }
-  if (checkedAgainst.length === 0) collect(validateStructure(document).invalid);
+  if (checkedAgainst.length === 0) {
+    // A changed contract has a new hash, so the names must be compared before the new hash is in the file.
+    collect((given?.spec ? validateDescriptor(document, given.spec) : validateStructure(document)).invalid);
+  }
   return { file, ok: problems.size === 0, checkedAgainst, notChecked, problems: [...problems.values()] };
 }
 
@@ -88,10 +93,13 @@ export async function check(
 
   let specs: SpecSource;
   let given: string | null = null;
+  let givenSpec: FoundSpec | undefined;
   if (options.wasm !== undefined) {
     const wasm = readBytes(options.wasm, "the value of --wasm");
     given = wasmHash(wasm);
-    specs = async (hash) => (hash === given ? { spec: specFromWasm(wasm) } : null);
+    const found = { spec: specFromWasm(wasm) };
+    givenSpec = found;
+    specs = async (hash) => (hash === given ? found : null);
   } else if (options.offline) {
     specs = async () => null;
   } else {
@@ -109,10 +117,10 @@ export async function check(
   for (const [index, file] of files.entries()) {
     const report = hasSecretKey([file])
       ? secretReport(hiddenPath(`file ${index + 1}`), "The file name looks like it contains a secret key. Remove it and never store a secret key in a label file.")
-      : await checkText(file, readText(file), specs);
+      : await checkText(file, readText(file), specs, givenSpec);
     if (given !== null && report.checkedAgainst.length === 0 && report.problems.every((p) => p.function !== null)) {
       report.ok = false;
-      report.problems.push({ code: "wasm_not_listed", message: `The file does not list the given Wasm, ${given}.`, path: ["wasm_hashes"], function: null });
+      report.problems.push({ code: "wasm_not_listed", message: `The file does not list the given Wasm, ${given}. Each change of the code gives a new hash. If the labels are still correct, add this hash to wasm_hashes.`, path: ["wasm_hashes"], function: null });
     }
     reports.push(report);
   }

@@ -95,6 +95,24 @@ describe("--annotations (GitHub Actions PR annotations)", () => {
     expect(run.stdout).toContain(`::error file=${file},title=Readback label check::send_renamed`);
   });
 
+  it("names the renamed argument when the new Wasm has a hash that the file does not list yet", async () => {
+    const old = JSON.stringify({ ...JSON.parse(BAD_INPUT_NAME) as object, wasm_hashes: ["0".repeat(64)] });
+    const dir = folder({ "a.json": old, "a.wasm": tokenWasm() });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout).toMatch(/::error .*::transfer > .*recipient/);
+    expect(run.stdout).toContain("wasm_hashes: The file does not list the given Wasm");
+  });
+
+  it("gives only the hash problem when the labels still fit the new Wasm", async () => {
+    const old = JSON.stringify({ ...JSON.parse(GOOD) as object, wasm_hashes: ["0".repeat(64)] });
+    const dir = folder({ "a.json": old, "a.wasm": tokenWasm() });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout.match(/::error/g)).toHaveLength(1);
+    expect(run.stdout).toContain("add this hash to wasm_hashes");
+  });
+
   it("never echoes a secret key inside a ::error annotation", async () => {
     const key = StrKey.encodeEd25519SecretSeed(Buffer.alloc(32, 7));
     const dir = folder({ [`${key}.json`]: GOOD });

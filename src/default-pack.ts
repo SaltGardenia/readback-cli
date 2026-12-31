@@ -131,6 +131,29 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
       title: "Unpause a vault strategy",
       sentence: "Resume strategy {Strategy} in the vault (requested by {Account})",
     },
+    "Take tokens from an account": {
+      title: "Take tokens from an account",
+      sentence: "Take {Amount} from {Pays from} and send it to {Recipient}",
+    },
+    "Change spending limits": {
+      title: "Change spending limits",
+      sentence: "Change the spending limits of {Account}: up to {Limit for each period} in {Period}, and up to {Limit for each payment} in one payment",
+    },
+    "Deposit into a lending vault": {
+      title: "Deposit into a lending vault",
+      sentence: "Deposit {Tokens (raw units)} raw units of a token into a lending vault for {Account}",
+    },
+    "Withdraw from a lending vault": {
+      title: "Withdraw from a lending vault",
+      sentence: "Withdraw up to {Max. tokens (raw units)} raw units of a token from a lending vault for {Account}",
+    },
+    "Update a vault report": {
+      title: "Update a vault report",
+      sentence: "Update the gains and losses that a vault records",
+    },
+    "Lock vault fees": {
+      title: "Lock vault fees",
+    },
   },
   labels: same(
     "Amount", "Recipient", "From", "Spender", "Allowance", "Expires (ledger)", "Owner", "Account", "Asset",
@@ -153,6 +176,8 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     "Vault shares", "Strategy", "Invest right away",
     "Desired token 1 (raw units)", "Desired token 2 (raw units)", "Desired token 3 (raw units)", "Desired token 4 (raw units)",
     "Min. token 1 (raw units)", "Min. token 2 (raw units)", "Min. token 3 (raw units)", "Min. token 4 (raw units)",
+    "Requested by", "Issuer ID", "Payment ID", "Limit for each period", "Period",
+    "Limit for each payment", "Max. tokens (raw units)", "New vault fee (basis points)", "Token",
   ),
   reasons: en.reasons,
 };

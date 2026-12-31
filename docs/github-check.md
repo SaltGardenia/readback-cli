@@ -60,8 +60,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: stellar/stellar-cli@v30.1.0
       - name: Build contract Wasm
-        run: stellar contract build
+        run: |
+          rustup target add wasm32v1-none
+          stellar contract build
       - name: Check label files against built Wasm
         uses: stellar-readback/readback-cli@v0.1.0
         with:
@@ -79,6 +82,8 @@ FAILED  descriptors/token.json
         transfer > amount: The function has no input named "amount".
 ::error file=descriptors/token.json,title=Readback label check::transfer > amount: The function has no input named "amount".
 ```
+
+The check also says that the file does not list the new Wasm. Each change of the contract code gives a new hash. Correct the labels first, and then add the new hash to `wasm_hashes`. Keep the old hash only if the labels are also correct for the old code.
 
 GitHub displays the `::error` annotation directly on `descriptors/token.json` in the pull request.
 
