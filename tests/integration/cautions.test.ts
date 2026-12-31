@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { en } from "stellar-readback";
 import { describe, expect, it } from "vitest";
 import {
-  addr, ALICE, APP, BOB, CAROL, document, envelope, fnSpec, i128, invokeOp, type Json, struct, structSpec, TOKEN, udt, vecOf,
+  addr, ALICE, APP, authEntry, BOB, CAROL, credentials, document, envelope, fnSpec, i128, invocationJson, invokeOp, type Json, struct, structSpec, TOKEN, udt, USDC, USDC_SAC, vecOf,
 } from "../../../readback-core/tests/helpers/build.ts";
 import { wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
 import { folder, readback } from "../helpers/cli.ts";
@@ -149,5 +149,62 @@ describe("extreme values", () => {
     expect(await trade(0n, 1_600_000_000, "es")).toMatch(/este número es 0[^]*ya pasó/);
     expect(await trade(0n, 1_600_000_000, "fr")).toMatch(/ce nombre est 0[^]*date est passée/);
   });
-  it.todo("an end ledger in the past");
+
+  describe("end ledger (CLI-19)", () => {
+    async function approveRun(liveUntilLedger: number, locale?: string, asHash = false): Promise<string> {
+      const { ledger, url } = await serve();
+      ledger.instance(USDC_SAC, "stellar_asset", 100, [
+        { key: { symbol: "METADATA" }, val: { map: [{ key: { symbol: "name" }, val: { string: USDC } }] } },
+      ]);
+      const call = {
+        contract: USDC_SAC,
+        fn: "approve",
+        args: [addr(ALICE), addr(BOB), i128(100_000_000), { u32: liveUntilLedger }] as Json[],
+      };
+      const tx = envelope([invokeOp(call, [authEntry(credentials.v2(ALICE, liveUntilLedger), invocationJson(call))])]);
+      const pack = locale === undefined ? [] : ["--locale", join(folder({ "pack.json": JSON.stringify({ ...en, locale }) }), "pack.json")];
+      if (asHash) {
+        const hash = "cd".repeat(32);
+        ledger.ran(hash, tx, 500, "SUCCESS");
+        const run = await readback("show", hash, "--hash", "--rpc-url", url, ...pack);
+        expect(run.code).toBe(0);
+        return run.stdout;
+      }
+      const run = await readback("show", tx, "--rpc-url", url, ...pack);
+      expect(run.code).toBe(0);
+      return run.stdout;
+    }
+
+    it("marks an end ledger at or before the latest ledger (1000) as in the past for both call field and permission", async () => {
+      for (const ledgerNum of [500, 1000]) {
+        const out = await approveRun(ledgerNum);
+        expect(out).toMatch(/Expires \(ledger\):[^\n]*(in the past|already passed|has passed)/i);
+        expect(out).toMatch(new RegExp(`ledger ${ledgerNum}[^\\n]*(in the past|already passed|has passed)`, "i"));
+      }
+    });
+
+    it("shows an approximate duration for an end ledger after the latest ledger (1000 + 17280 ≈ 1 day)", async () => {
+      const out = await approveRun(1000 + 17_280);
+      expect(out).toMatch(/Expires \(ledger\):[^\n]*(about 1 day|~1 day)/i);
+      expect(out).toMatch(/ledger 18280[^\n]*(about 1 day|~1 day)/i);
+      expect(out).not.toMatch(/in the past|already passed/i);
+    });
+
+    it("formats end ledger facts in Spanish and French without sibling files", async () => {
+      const esPast = await approveRun(500, "es");
+      expect(esPast).toMatch(/ya pasó|en el pasado/i);
+      const frPast = await approveRun(500, "fr");
+      expect(frPast).toMatch(/est passé|dans le passé|déjà passé/i);
+
+      const esFuture = await approveRun(1000 + 17_280, "es");
+      expect(esFuture).toMatch(/1 día/i);
+      const frFuture = await approveRun(1000 + 17_280, "fr");
+      expect(frFuture).toMatch(/1 jour/i);
+    });
+
+    it("does not print current-ledger facts for a transaction that already ran (--hash)", async () => {
+      const out = await approveRun(500, undefined, true);
+      expect(out).not.toMatch(/in the past|already passed|about 1 day/i);
+    });
+  });
 });

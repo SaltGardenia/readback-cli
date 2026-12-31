@@ -38,9 +38,10 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 │   ├── arguments.ts           Reads the options. Messages never repeat an argument
 │   ├── secrets.ts             Finds a secret key or recovery words in the arguments
 │   ├── paths.ts               Decides if a message can repeat a path
-│   ├── cautions.ts            Accurate gap counts different-payer cautions and facts about extreme values for `show`
+│   ├── cautions.ts            Accurate gap counts, different-payer cautions, extreme values and end-ledger facts for `show`
 │   ├── reviews.ts             Reads review files for `show` (draft status and listed contracts)
-│   ├── phrase-pack.ts         Reads and checks phrase packs for `show` (CLI-16 default pack still planned)
+│   ├── default-pack.ts        Bundled full 24-intent English phrase pack for `show` without `--locale`
+│   ├── phrase-pack.ts         Reads and checks phrase packs, and provides `defaultPack()` for `show`
 │   ├── text.ts                clean(), output functions, UsageError
 │   ├── print/                 Output formatters for conditions and classic operations
 │   │   ├── conditions.ts      Formats fee, memo, time/ledger/sequence limits and extra signers
@@ -98,10 +99,6 @@ Use these steps to start such a task:
 
 | Path | Task | State |
 |---|---|---|
-| `src/phrase-pack.ts`: only `DefaultPack` | CLI-16 | planned |
-| `src/cautions.ts`: only the end ledger | CLI-19 | planned |
-| `tests/unit/phrase-pack.test.ts`: only the default pack line | CLI-16 | scaffold |
-| `tests/integration/cautions.test.ts`: only the end ledger line | CLI-19 | scaffold |
 | `tests/package/` | CLI-21 | scaffold |
 
 ### Tasks with no new file

@@ -1,8 +1,13 @@
-// CLI-17 (phrase pack validation) and scaffold for CLI-16 (default pack)
+// CLI-17 (phrase pack validation) and CLI-16 (default full English pack)
 import { join } from "node:path";
 import { en } from "stellar-readback";
 import { describe, expect, it } from "vitest";
+import {
+  addr, ALICE, APP, document, envelope, fnSpec, i128, invokeOp, type Json, struct, structSpec, TOKEN, udt, vecOf,
+} from "../../../readback-core/tests/helpers/build.ts";
+import { wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
 import { folder, NO_SERVER, paymentXdr, readback } from "../helpers/cli.ts";
+import { serve } from "../helpers/server.ts";
 
 function basePack(): Record<string, unknown> {
   return {
@@ -71,6 +76,55 @@ describe("a phrase pack", () => {
   });
 });
 
-describe("the default pack", () => {
-  it.todo("a lending pool call with no --locale has the title from the full English pack");
+describe("the default pack (CLI-16)", () => {
+  it("a lending pool call with no --locale uses the sentence from the full English pack", async () => {
+    const wasm = wasmWithSpec([
+      structSpec("Request", [["amount", "i128"], ["request_type", "u32"]]),
+      fnSpec("submit", [["from", "address"], ["requests", vecOf(udt("Request"))]]),
+    ]);
+    const { ledger, url } = await serve();
+    const hash = ledger.code(wasm);
+    ledger.instance(APP, { wasm: hash }, 100);
+    ledger.results["decimals"] = { u32: 7 };
+    ledger.results["symbol"] = { string: "POOL" };
+    const fields: Json[] = [
+      { path: ["from"], label: "Account" },
+      { path: ["requests", 0, "request_type"], label: "Action 1", format: "enum", values: { "0": "Supply", "4": "Borrow" } },
+      { path: ["requests", 0, "amount"], label: "Amount 1", format: "amount", token: { self: true } },
+    ];
+    const files = folder({ "pool.json": document({ submit: { intent: "Use a lending pool", fields } }, hash) });
+    const req = struct({ amount: i128(100_000_000), request_type: { u32: 0 } });
+    const tx = envelope([invokeOp({ contract: APP, fn: "submit", args: [addr(ALICE), { vec: [req] }] })]);
+
+    const run = await readback("show", tx, "--rpc-url", url, "--descriptors", files);
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain("Lending pool: Supply 10 POOL");
+  });
+
+  it("a swap call with no --locale uses Swap tokens from the full English pack (CORE-23)", async () => {
+    const wasm = wasmWithSpec([
+      fnSpec("swap", [["amount_in", "i128"], ["min_out", "i128"]]),
+    ]);
+    const { ledger, url } = await serve();
+    const hash = ledger.code(wasm);
+    ledger.instance(TOKEN, { wasm: hash }, 100);
+    ledger.results["decimals"] = { u32: 7 };
+    ledger.results["symbol"] = { string: "POOL" };
+    const files = folder({
+      "swap.json": document({
+        swap: {
+          intent: "Swap tokens",
+          fields: [
+            { path: ["amount_in"], label: "You pay", format: "amount", token: { self: true } },
+            { path: ["min_out"], label: "Min. received", format: "amount", token: { self: true } },
+          ],
+        },
+      }, hash),
+    });
+    const tx = envelope([invokeOp({ contract: TOKEN, fn: "swap", args: [i128(100_000_000), i128(90_000_000)] })]);
+
+    const run = await readback("show", tx, "--rpc-url", url, "--descriptors", files);
+    expect(run.code).toBe(0);
+    expect(run.stdout).toMatch(/Swap 10 POOL.*for at least 9 POOL/);
+  });
 });

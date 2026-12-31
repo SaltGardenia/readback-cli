@@ -1,14 +1,14 @@
 import {
-  type AuthEntryView, type AuthNodeView, type DelegateView, en, type InvocationView, type Line, type OperationView,
+  type AuthEntryView, type AuthNodeView, type DelegateView, type InvocationView, type Line, type OperationView,
   parseDescriptor, type PhrasePack, readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence,
   type TransactionView,
 } from "stellar-readback";
-import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
-import { callCautions } from "./cautions.ts";
+import { createRpcResolver, fetchLatestLedger, findTransaction } from "stellar-readback/rpc";
+import { callCautions, findLedgerFact, isEndLedgerLine } from "./cautions.ts";
 import { jsonFiles, readText } from "./files.ts";
 import { messagesFor, type ShowMessages } from "./messages.ts";
 import { chooseNetwork, type Network, type NetworkOptions, verifyNetwork } from "./network.ts";
-import { readPack } from "./phrase-pack.ts";
+import { defaultPack, readPack } from "./phrase-pack.ts";
 import { formatConditions } from "./print/conditions.ts";
 import { formatOperation } from "./print/operations.ts";
 import { findLabelSource, readReviews, type Review } from "./reviews.ts";
@@ -46,6 +46,7 @@ function watch(
     verified ??= verifyNetwork(network, options);
     return verified;
   };
+  const batchContracts = resolver.contracts;
   return {
     hashes,
     error: () => first,
@@ -61,6 +62,21 @@ function watch(
           throw error;
         }
       },
+      ...(batchContracts === undefined ? {} : {
+        contracts: async (ids: string[]) => {
+          try {
+            await ensureNetwork();
+            const map = await batchContracts(ids);
+            for (const [id, info] of map) {
+              if (info.kind === "wasm") hashes.set(id, info.wasmHash);
+            }
+            return map;
+          } catch (error: unknown) {
+            first ??= error;
+            throw error;
+          }
+        },
+      }),
       token: async (id) => {
         await ensureNetwork();
         return resolver.token(id);
@@ -75,11 +91,16 @@ class Printer {
   private readonly reviews: ReadonlyMap<string, Review>;
   private readonly hashes: ReadonlyMap<string, string>;
 
-  /** Null for a transaction that already ran: its times are always in the past. */
+  /** Null for a transaction that already ran: its times and end ledgers are always historical. */
   private readonly now: number | null;
+  private readonly latestLedger: number | null;
 
-  constructor(pack: PhrasePack, reviews: ReadonlyMap<string, Review>, hashes: ReadonlyMap<string, string>, now: number | null) {
+  constructor(
+    pack: PhrasePack, reviews: ReadonlyMap<string, Review>, hashes: ReadonlyMap<string, string>,
+    now: number | null, latestLedger: number | null,
+  ) {
     this.now = now;
+    this.latestLedger = latestLedger;
     this.pack = pack;
     this.msg = messagesFor(pack.locale);
     this.reviews = reviews;
@@ -120,7 +141,7 @@ class Printer {
       } else if (source.kind === "same_code") {
         out(clean(`${inner}${this.msg.labelsSameCode(source.status === "draft")}`));
       }
-      for (const caution of callCautions(view, operationSource, this.now)) {
+      for (const caution of callCautions(view, operationSource, this.now, this.latestLedger)) {
         switch (caution.kind) {
           case "payer":
             out(clean(`${inner}${this.msg.differentPayer(caution.payer, caution.source)}`));
@@ -137,6 +158,14 @@ class Printer {
           case "extreme_value":
             out(clean(`${inner}${this.msg.extreme[caution.fact](this.label(caution.label))}`));
             break;
+          case "end_ledger": {
+            const label = this.label(caution.label);
+            const text = caution.fact.kind === "past"
+              ? this.msg.ledgerFieldPast(label)
+              : this.msg.ledgerFieldApprox(label, caution.fact.seconds);
+            out(clean(`${inner}${text}`));
+            break;
+          }
         }
       }
     }
@@ -167,7 +196,13 @@ class Printer {
       out(`${indent}  ${this.msg.delegatesLabel}`);
       this.delegates(entry.delegates, `${indent}    `);
     }
-    if (entry.expirationLedger !== null) out(`${indent}  ${this.msg.expires(entry.expirationLedger)}`);
+    if (entry.expirationLedger !== null) {
+      const fact = findLedgerFact(entry.expirationLedger, this.latestLedger);
+      const suffix = fact === null
+        ? ""
+        : ` (${fact.kind === "past" ? this.msg.ledgerPast : this.msg.ledgerApprox(fact.seconds)})`;
+      out(`${indent}  ${this.msg.expires(entry.expirationLedger)}${suffix}`);
+    }
     if (entry.addressNotSigned) out(`${indent}  ${this.msg.addressNotSigned}`);
     this.node(entry.root, `${indent}  `);
   }
@@ -209,6 +244,22 @@ class Printer {
   }
 }
 
+function nodeHasEndLedger(node: AuthNodeView): boolean {
+  if (!("kind" in node.invocation) && node.invocation.described && node.invocation.fields.some(isEndLedgerLine)) {
+    return true;
+  }
+  return node.children.some(nodeHasEndLedger);
+}
+
+function hasEndLedger(view: TransactionView | null, entry: AuthEntryView | null): boolean {
+  if (entry) return entry.expirationLedger !== null || nodeHasEndLedger(entry.root);
+  if (!view) return false;
+  return view.operations.some((op) =>
+    (op.invocation?.described && op.invocation.fields.some(isEndLedgerLine))
+    || op.auth.some((item) => item.expirationLedger !== null || nodeHasEndLedger(item.root)),
+  );
+}
+
 export async function show(
   input: string,
   options: NetworkOptions & { descriptors?: string; reviews?: string; locale?: string; json?: boolean; hash?: boolean },
@@ -222,7 +273,7 @@ export async function show(
   }
   if (options.hash && !isHash) throw new UsageError("--hash needs a transaction hash: 64 characters, 0 to 9 and a to f.");
   const network = chooseNetwork(options);
-  const pack = options.locale === undefined ? en : readPack(options.locale);
+  const pack = options.locale === undefined ? defaultPack() : readPack(options.locale);
   const msg = messagesFor(pack.locale);
   const descriptors = loadDescriptors(options.descriptors);
   const reviews = readReviews(options.reviews, options.descriptors);
@@ -265,11 +316,15 @@ export async function show(
   const rpcFailure = error();
   if (rpcFailure instanceof UsageError) throw rpcFailure;
 
+  const latestLedger = !isHash && rpcFailure === undefined && hasEndLedger(view, entry)
+    ? await fetchLatestLedger(network).catch(() => null)
+    : null;
+
   if (failed) {
     if (options.json) note(msg.failed);
     else out(msg.failed, "");
   }
-  const printer = new Printer(pack, reviews, hashes, isHash ? null : Date.now());
+  const printer = new Printer(pack, reviews, hashes, isHash ? null : Date.now(), latestLedger);
   if (options.json) out(JSON.stringify(view ?? entry, null, 2));
   else if (view) printer.transaction(view);
   else if (entry) printer.entry(entry, "");

@@ -1,4 +1,5 @@
 import { en, type PhrasePack, type ReasonCode } from "stellar-readback";
+import { DEFAULT_ENGLISH_PACK } from "./default-pack.ts";
 import { readText } from "./files.ts";
 import { pathName } from "./paths.ts";
 import { UsageError } from "./text.ts";
@@ -87,8 +88,7 @@ export function readPack(path: string): PhrasePack {
   return checked.pack;
 }
 
-/**
- * Planned for CLI-16 (not implemented yet). Open question: where does the full English pack come from?
- * A copy in this package can become old. A package for `readback-labels` is a new dependency, so a person must decide.
- */
-export type DefaultPack = () => PhrasePack;
+/** Returns the bundled full English phrase pack used when `--locale` is not provided (CLI-16). */
+export function defaultPack(): PhrasePack {
+  return DEFAULT_ENGLISH_PACK;
+}
