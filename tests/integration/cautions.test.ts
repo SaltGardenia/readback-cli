@@ -1,4 +1,6 @@
 // CLI-7 (counts), CLI-9 (different payer) and CLI-19 (extreme values)
+import { join } from "node:path";
+import { en } from "stellar-readback";
 import { describe, expect, it } from "vitest";
 import {
   addr, ALICE, APP, BOB, CAROL, document, envelope, fnSpec, i128, invokeOp, type Json, struct, structSpec, TOKEN, udt, vecOf,
@@ -124,7 +126,7 @@ describe("extreme values", () => {
       { path: ["min"], label: "Minimum", format: "amount", token: { self: true } },
       { path: ["deadline"], label: "Deadline", format: "timestamp" },
     ] } }, hash) });
-    const pack = locale === undefined ? [] : ["--locale", `../readback-labels/phrases/${locale}.json`];
+    const pack = locale === undefined ? [] : ["--locale", join(folder({ "pack.json": JSON.stringify({ ...en, locale }) }), "pack.json")];
     const tx = envelope([invokeOp({ contract: APP, fn: "trade", args: [i128(minimum), { u64: String(deadline) }] })]);
     const run = await readback("show", tx, "--rpc-url", url, "--descriptors", files, ...pack);
     expect(run.code).toBe(0);
