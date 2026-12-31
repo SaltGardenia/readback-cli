@@ -1,17 +1,8 @@
-import type { AccountRef, AssetView, ExplainedOperation, Line, TrustLimit } from "stellar-readback";
+import type { ExplainedOperation, Line, TrustLimit } from "stellar-readback";
 import type { ShowMessages } from "../messages.ts";
 import { formatSigner } from "./conditions.ts";
-
-export interface OperationText {
-  sentence: string;
-  /** The accounts, the asset with its issuer, and the amount. An address is always complete. */
-  lines: Line[];
-  /** For an operation that can give away the account: `accountMerge` and `setOptions`. */
-  caution?: string;
-}
-
-const assetText = (asset: AssetView): string => (asset.kind === "native" ? "XLM" : `${asset.code}:${asset.issuer}`);
-const accountText = (ref: AccountRef): string => (ref.address === ref.account ? ref.address : `${ref.address} (${ref.account})`);
+import { formatOffer, formatPathPayment } from "./exchange.ts";
+import { accountText, assetText, type OperationText } from "./parts.ts";
 
 function limitText(limit: TrustLimit, msg: ShowMessages): string {
   switch (limit.kind) {
@@ -24,8 +15,11 @@ function limitText(limit: TrustLimit, msg: ShowMessages): string {
   }
 }
 
-/** Formats an explained classic operation using localized labels. */
-export function formatOperation(op: ExplainedOperation, msg: ShowMessages): OperationText {
+/**
+ * Formats an explained classic operation using localized labels. Returns null for a type that a newer core explains and
+ * this version does not know. The caller then prints the raw contents.
+ */
+export function formatOperation(op: ExplainedOperation, msg: ShowMessages): OperationText | null {
   switch (op.kind) {
     case "payment": {
       const amount = `${op.amount.formatted} ${assetText(op.amount.asset)}`;
@@ -39,6 +33,13 @@ export function formatOperation(op: ExplainedOperation, msg: ShowMessages): Oper
         ],
       };
     }
+    case "pathPaymentStrictSend":
+    case "pathPaymentStrictReceive":
+      return formatPathPayment(op, msg);
+    case "manageSellOffer":
+    case "manageBuyOffer":
+    case "createPassiveSellOffer":
+      return formatOffer(op, msg);
     case "createAccount": {
       const balance = `${op.startingBalance.formatted} XLM`;
       return {
@@ -137,5 +138,7 @@ export function formatOperation(op: ExplainedOperation, msg: ShowMessages): Oper
         caution: msg.accountMergeCaution,
       };
     }
+    default:
+      return null;
   }
 }

@@ -1,3 +1,5 @@
+import { type ExchangeMessages, exchangeMessages } from "./messages-exchange.ts";
+
 export type Locale = "en" | "es" | "fr";
 
 /** All fixed UI text of `readback show` in one language. */
@@ -54,6 +56,8 @@ export interface ShowMessages {
   seqMinimumAge: string;
   seqLedgerGap: string;
   extraSigner: string;
+  /** Path payments and offers. */
+  exchange: ExchangeMessages;
   // Classic operations (CLI-13)
   paymentSentence: (amount: string, recipient: string) => string;
   createAccountSentence: (newAccount: string, balance: string) => string;
@@ -114,6 +118,7 @@ const FR_UNITS = { d: ["jour", "jours"], h: ["heure", "heures"], m: ["minute", "
 };
 
 const en: ShowMessages = {
+  exchange: exchangeMessages("en"),
   from: (source) => `From ${source}`,
   feeFrom: (payer) => `Fee paid by ${payer}`,
   operation: (position, type, source) => `Operation ${position}: ${type}${source === null ? "" : ` from ${source}`}`,
@@ -213,6 +218,7 @@ const en: ShowMessages = {
 };
 
 const es: ShowMessages = {
+  exchange: exchangeMessages("es"),
   from: (source) => `Desde ${source}`,
   feeFrom: (payer) => `Comisión pagada por ${payer}`,
   operation: (position, type, source) => `Operación ${position}: ${type}${source === null ? "" : ` desde ${source}`}`,
@@ -312,6 +318,7 @@ const es: ShowMessages = {
 };
 
 const fr: ShowMessages = {
+  exchange: exchangeMessages("fr"),
   from: (source) => `Depuis ${source}`,
   feeFrom: (payer) => `Frais payés par ${payer}`,
   operation: (position, type, source) => `Opération ${position} : ${type}${source === null ? "" : ` depuis ${source}`}`,

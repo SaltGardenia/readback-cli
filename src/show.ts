@@ -220,10 +220,10 @@ class Printer {
     this.rows([...conditions.fee, ...conditions.memo, ...conditions.time, ...conditions.other], "  ", false);
     for (const op of view.operations) {
       out("", this.msg.operation(op.index + 1, op.type, op.source === null ? null : clean(op.source)));
+      const text = op.explanation ? formatOperation(op.explanation, this.msg) : null;
       if (op.invocation) {
         this.call(op.invocation, "  ", op.source ?? view.source);
-      } else if (op.explanation) {
-        const text = formatOperation(op.explanation, this.msg);
+      } else if (text) {
         out(`  ${clean(text.sentence)}`);
         this.rows(text.lines, "    ", false);
         if (text.caution !== undefined) out(`    ${clean(text.caution)}`);
@@ -232,7 +232,7 @@ class Printer {
           this.rows(op.raw, "      ", false);
         }
       } else {
-        if (op.note !== undefined) out(`  ${this.noteForUnexplained(op)}`);
+        if (op.note !== undefined || op.explanation) out(`  ${this.noteForUnexplained(op)}`);
         if (op.raw) this.rows(op.raw, "    ", false);
       }
       for (const entry of op.auth) {
