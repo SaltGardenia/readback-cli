@@ -1,6 +1,7 @@
 // PRD R21: readback check
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { StrKey } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { BAD_INPUT_NAME, descriptor, folder, GOOD, readback, tokenWasm } from "../helpers/cli.ts";
 
@@ -65,4 +66,59 @@ it("does not send control characters from a file to the terminal", async () => {
   expect(run.code).toBe(1);
   // eslint-disable-next-line no-control-regex
   expect(run.all).not.toMatch(/\u001b|\u202e/);
+});
+
+describe("--annotations (GitHub Actions PR annotations)", () => {
+  it("prints no ::error annotation when a label file matches the built Wasm", async () => {
+    const dir = folder({ "a.json": GOOD, "a.wasm": tokenWasm() });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(0);
+    expect(run.all).not.toContain("::error");
+  });
+
+  it("prints a ::error annotation naming the file, function, and argument on mismatch", async () => {
+    const dir = folder({ "a.json": BAD_INPUT_NAME, "a.wasm": tokenWasm() });
+    const file = join(dir, "a.json");
+    const run = await readback("check", file, "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain(`::error file=${file},title=Readback label check::transfer`);
+  });
+
+  it("prints a ::error annotation naming a renamed function when checked against a built Wasm", async () => {
+    const renamed = descriptor({
+      send_renamed: { intent: "Send tokens", fields: [{ path: ["from"], label: "From" }] },
+    });
+    const dir = folder({ "a.json": renamed, "a.wasm": tokenWasm() });
+    const file = join(dir, "a.json");
+    const run = await readback("check", file, "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain(`::error file=${file},title=Readback label check::send_renamed`);
+  });
+
+  it("names the renamed argument when the new Wasm has a hash that the file does not list yet", async () => {
+    const old = JSON.stringify({ ...JSON.parse(BAD_INPUT_NAME) as object, wasm_hashes: ["0".repeat(64)] });
+    const dir = folder({ "a.json": old, "a.wasm": tokenWasm() });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout).toMatch(/::error .*::transfer > .*recipient/);
+    expect(run.stdout).toContain("wasm_hashes: The file does not list the given Wasm");
+  });
+
+  it("gives only the hash problem when the labels still fit the new Wasm", async () => {
+    const old = JSON.stringify({ ...JSON.parse(GOOD) as object, wasm_hashes: ["0".repeat(64)] });
+    const dir = folder({ "a.json": old, "a.wasm": tokenWasm() });
+    const run = await readback("check", join(dir, "a.json"), "--wasm", join(dir, "a.wasm"), "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout.match(/::error/g)).toHaveLength(1);
+    expect(run.stdout).toContain("add this hash to wasm_hashes");
+  });
+
+  it("never echoes a secret key inside a ::error annotation", async () => {
+    const key = StrKey.encodeEd25519SecretSeed(Buffer.alloc(32, 7));
+    const dir = folder({ [`${key}.json`]: GOOD });
+    const run = await readback("check", dir, "--offline", "--annotations");
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain("::error title=Readback label check::");
+    expect(run.all).not.toContain(key);
+  });
 });

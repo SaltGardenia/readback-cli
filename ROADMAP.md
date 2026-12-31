@@ -234,3 +234,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-31 | CLI-16 | Updated the copy of the English texts after a check of the Blend source code |
 | 2026-12-31 | CLI-27 | Showed path payments and offers in three languages. Updated the copy of the English texts |
 | 2026-12-31 | [CORE-39](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md) | CI tests with the branch of a sibling repo when that repo has an open pull request from a branch with the same name |
+| 2026-12-31 | CLI-16, CLI-23 | Added `--annotations` in `check`, local `--wasm` and `annotations` inputs in `action.yml`, `docs/github-check.md`, and synced `src/default-pack.ts` with `readback-labels/phrases/en.json` (DeFindex vault) |
