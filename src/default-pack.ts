@@ -107,6 +107,30 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
       sentence: "Collect farm tokens for {Farmer}, rounds: {Round 1}",
       more: ", {Round #}",
     },
+    "Deposit into a vault": {
+      title: "Deposit into a vault",
+      sentence: "Deposit into a vault for {Account}",
+    },
+    "Withdraw from a vault": {
+      title: "Withdraw from a vault",
+      sentence: "Withdraw {Vault shares} from a vault for {Account}",
+    },
+    "Distribute vault fees": {
+      title: "Distribute vault fees",
+      sentence: "Distribute locked vault fees (requested by {Account})",
+    },
+    "Rescue funds from a vault strategy": {
+      title: "Rescue funds from a vault strategy",
+      sentence: "Move funds from strategy {Strategy} back to the vault and pause it (requested by {Account})",
+    },
+    "Pause a vault strategy": {
+      title: "Pause a vault strategy",
+      sentence: "Pause strategy {Strategy} in the vault (requested by {Account})",
+    },
+    "Unpause a vault strategy": {
+      title: "Unpause a vault strategy",
+      sentence: "Resume strategy {Strategy} in the vault (requested by {Account})",
+    },
   },
   labels: same(
     "Amount", "Recipient", "From", "Spender", "Allowance", "Expires (ledger)", "Owner", "Account", "Asset",
@@ -126,6 +150,9 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     "Token that you pay (position in the pool)", "Token that you receive (position in the pool)", "One-time key",
     "Round 1", "Round 2", "Round 3", "Round 4", "Round 5", "Round 6", "Round 7",
     "Round 8", "Round 9", "Round 10", "Round 11", "Round 12", "Round 13", "Round 14",
+    "Vault shares", "Strategy", "Invest right away",
+    "Desired token 1 (raw units)", "Desired token 2 (raw units)", "Desired token 3 (raw units)", "Desired token 4 (raw units)",
+    "Min. token 1 (raw units)", "Min. token 2 (raw units)", "Min. token 3 (raw units)", "Min. token 4 (raw units)",
   ),
   reasons: en.reasons,
 };

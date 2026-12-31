@@ -5,6 +5,9 @@ inputs:
     description: Files or folders to check, one on each line.
     required: true
     default: descriptors
+  wasm:
+    description: Optional local built Wasm file to compare against before deploying on-chain.
+    default: ""
   network:
     description: public or testnet.
     default: public
@@ -14,6 +17,9 @@ inputs:
   offline:
     description: Set to "true" to check only the format, with no network.
     default: "false"
+  annotations:
+    description: Set to "true" to print GitHub Actions error annotations beside each file.
+    default: "true"
   version:
     description: The version of stellar-readback-cli to use from npm.
     default: "0.1.0"
@@ -27,14 +33,18 @@ runs:
       shell: bash
       env:
         PATHS: ${{ inputs.paths }}
+        WASM: ${{ inputs.wasm }}
         NETWORK: ${{ inputs.network }}
         RPC_URL: ${{ inputs.rpc-url }}
         OFFLINE: ${{ inputs.offline }}
+        ANNOTATIONS: ${{ inputs.annotations }}
         VERSION: ${{ inputs.version }}
       run: |
         args=(--network "$NETWORK")
+        if [ -n "$WASM" ]; then args+=(--wasm "$WASM"); fi
         if [ -n "$RPC_URL" ]; then args+=(--rpc-url "$RPC_URL"); fi
         if [ "$OFFLINE" = "true" ]; then args+=(--offline); fi
+        if [ "$ANNOTATIONS" = "true" ]; then args+=(--annotations); fi
         while IFS= read -r path; do
           if [ -n "$path" ]; then args+=("$path"); fi
         done <<< "$PATHS"

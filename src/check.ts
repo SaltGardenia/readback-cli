@@ -65,8 +65,22 @@ export async function checkText(file: string, text: string, specs: SpecSource): 
   return { file, ok: problems.size === 0, checkedAgainst, notChecked, problems: [...problems.values()] };
 }
 
+const escapeProperty = (text: string): string =>
+  clean(text).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").replace(/:/g, "%3A").replace(/,/g, "%2C");
+
+const escapeData = (text: string): string =>
+  clean(text).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+
+/** Formats one problem as a GitHub Actions workflow error annotation beside its file. */
+export function githubAnnotation(file: string, problem: Problem): string {
+  const where = [...(problem.function === null ? [] : [problem.function]), ...problem.path].join(" > ");
+  const message = `${where === "" ? "" : `${where}: `}${problem.message}`;
+  const filePart = hasSecretKey([file]) || file.startsWith("<") || file.includes("(not shown") ? "" : `file=${escapeProperty(file)},`;
+  return `::error ${filePart}title=Readback label check::${escapeData(message)}`;
+}
+
 export async function check(
-  paths: string[], options: NetworkOptions & { wasm?: string; offline?: boolean; json?: boolean },
+  paths: string[], options: NetworkOptions & { wasm?: string; offline?: boolean; json?: boolean; annotations?: boolean },
 ): Promise<number> {
   if (paths.length === 0) throw new UsageError("Give one file or folder, or more.");
   const files = jsonFiles(paths);
@@ -113,6 +127,7 @@ export async function check(
     for (const problem of report.problems) {
       const where = [...(problem.function === null ? [] : [problem.function]), ...problem.path].join(" > ");
       out(clean(`        ${where === "" ? "" : `${where}: `}${problem.message}`));
+      if (options.annotations) out(githubAnnotation(report.file, problem));
     }
     if (report.ok && report.notChecked.length > 0) {
       out(`        Not compared with a contract interface: ${report.notChecked.join(", ")}`);

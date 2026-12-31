@@ -16,6 +16,7 @@ Commands
   readback check <files or folders>             Check label files
       --wasm <file>       Compare with the interface in this Wasm file
       --offline           Use no network. Check only the format of each file
+      --annotations       Print GitHub Actions error annotations beside each file
       --json              Print a report for other tools
   readback show <transaction>                   Show what a transaction does
       <transaction> is base64 XDR. Use - or a pipe to read it from standard input
@@ -66,7 +67,7 @@ async function run(args: string[]): Promise<number> {
     case "check": {
       const { values, positionals } = readArguments({
         args: rest, allowPositionals: true,
-        options: { ...NETWORK, wasm: { type: "string" }, offline: { type: "boolean" }, json: { type: "boolean" } },
+        options: { ...NETWORK, wasm: { type: "string" }, offline: { type: "boolean" }, json: { type: "boolean" }, annotations: { type: "boolean" } },
       });
       return check(positionals, values);
     }
