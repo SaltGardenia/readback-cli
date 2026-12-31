@@ -22,11 +22,11 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     },
     "Use a lending pool": {
       title: "Use a lending pool",
-      sentence: "Lending pool: {Action 1} {Amount 1}",
+      sentence: "Use a lending pool. Action 1: {Action 1} {Amount 1}",
     },
     "Take a flash loan": {
       title: "Take a flash loan",
-      sentence: "Borrow {Flash loan} for one transaction, through {Loan goes to}",
+      sentence: "Borrow {Flash loan} and send it to {Loan goes to}. The part that is not repaid stays as a debt",
     },
     "Claim lending rewards": {
       title: "Claim lending rewards",
@@ -38,7 +38,7 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     },
     "Remove liquidity": {
       title: "Remove liquidity",
-      sentence: "Remove {Pool shares (raw units)} pool shares for {Account}",
+      sentence: "Remove {Pool shares (raw units)} raw units of pool shares for {Account}",
     },
     "Claim pool rewards": {
       title: "Claim pool rewards",
@@ -46,27 +46,27 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     },
     "Deposit into a backstop": {
       title: "Deposit into a backstop",
-      sentence: "Deposit {Tokens (raw units)} into backstop for {Lending pool}",
+      sentence: "Deposit {Tokens (raw units)} raw units into backstop for {Lending pool}",
     },
     "Queue a backstop withdrawal": {
       title: "Queue a backstop withdrawal",
-      sentence: "Queue withdrawal of {Shares (raw units)} backstop shares from {Lending pool}",
+      sentence: "Queue withdrawal of {Shares (raw units)} raw units of backstop shares from {Lending pool}",
     },
     "Cancel a queued backstop withdrawal": {
       title: "Cancel a queued backstop withdrawal",
-      sentence: "Cancel queued withdrawal of {Shares (raw units)} backstop shares from {Lending pool}",
+      sentence: "Cancel queued withdrawal of {Shares (raw units)} raw units of backstop shares from {Lending pool}",
     },
     "Withdraw from a backstop": {
       title: "Withdraw from a backstop",
-      sentence: "Withdraw {Shares (raw units)} backstop shares from {Lending pool}",
+      sentence: "Withdraw {Shares (raw units)} raw units of backstop shares from {Lending pool}",
     },
     "Claim backstop rewards": {
       title: "Claim backstop rewards",
-      sentence: "Claim backstop rewards for {Account} (min. {Min. pool tokens (raw units)})",
+      sentence: "Claim backstop rewards for {Account} and deposit them in the backstop (at least {Min. pool tokens (raw units)} raw units of pool tokens)",
     },
     "Donate to a backstop": {
       title: "Donate to a backstop",
-      sentence: "Donate {Tokens (raw units)} to backstop for {Lending pool}",
+      sentence: "Donate {Tokens (raw units)} raw units to backstop for {Lending pool}",
     },
     "Claim vested tokens": {
       title: "Claim vested tokens",
@@ -74,11 +74,11 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     },
     "Exchange old tokens for new tokens": {
       title: "Exchange old tokens for new tokens",
-      sentence: "Exchange old tokens for {New tokens (raw units)} new tokens ({Account})",
+      sentence: "Exchange old tokens for {New tokens (raw units)} raw units of new tokens ({Account})",
     },
     "Stake tokens in a farm": {
       title: "Stake tokens in a farm",
-      sentence: "Stake {Stake (raw units)} in farm for {Farmer}",
+      sentence: "Stake {Stake (raw units)} raw units in farm for {Farmer}",
     },
     "Submit work to a farm": {
       title: "Submit work to a farm",
