@@ -1,0 +1,112 @@
+import { en, type PhrasePack } from "stellar-readback";
+
+const same = (...labels: string[]): Record<string, string> => Object.fromEntries(labels.map((label) => [label, label]));
+
+/**
+ * Full default English phrase pack for `readback show` when `--locale` is not given (CLI-16).
+ * Matches `readback-labels/phrases/en.json` and inherits `en.reasons` from `stellar-readback`.
+ */
+export const DEFAULT_ENGLISH_PACK: PhrasePack = {
+  locale: "en",
+  name: "English",
+  reviewed: false,
+  intents: {
+    ...en.intents,
+    "Swap tokens": {
+      title: "Swap tokens",
+      sentence: "Swap {You pay} for at least {Min. received}",
+    },
+    "Swap for an exact amount": {
+      title: "Swap for an exact amount",
+      sentence: "Swap up to {Max. you pay} for {You receive}",
+    },
+    "Use a lending pool": {
+      title: "Use a lending pool",
+      sentence: "Lending pool: {Action 1} {Amount 1}",
+    },
+    "Take a flash loan": {
+      title: "Take a flash loan",
+      sentence: "Borrow {Flash loan} for one transaction, through {Loan goes to}",
+    },
+    "Claim lending rewards": {
+      title: "Claim lending rewards",
+      sentence: "Claim lending rewards for {Account} to {Sends to}",
+    },
+    "Add liquidity": {
+      title: "Add liquidity",
+      sentence: "Add liquidity for {Account}",
+    },
+    "Remove liquidity": {
+      title: "Remove liquidity",
+      sentence: "Remove {Pool shares (raw units)} pool shares for {Account}",
+    },
+    "Claim pool rewards": {
+      title: "Claim pool rewards",
+      sentence: "Claim pool rewards for {Account}",
+    },
+    "Deposit into a backstop": {
+      title: "Deposit into a backstop",
+      sentence: "Deposit {Tokens (raw units)} into backstop for {Lending pool}",
+    },
+    "Queue a backstop withdrawal": {
+      title: "Queue a backstop withdrawal",
+      sentence: "Queue withdrawal of {Shares (raw units)} backstop shares from {Lending pool}",
+    },
+    "Cancel a queued backstop withdrawal": {
+      title: "Cancel a queued backstop withdrawal",
+      sentence: "Cancel queued withdrawal of {Shares (raw units)} backstop shares from {Lending pool}",
+    },
+    "Withdraw from a backstop": {
+      title: "Withdraw from a backstop",
+      sentence: "Withdraw {Shares (raw units)} backstop shares from {Lending pool}",
+    },
+    "Claim backstop rewards": {
+      title: "Claim backstop rewards",
+      sentence: "Claim backstop rewards for {Account} (min. {Min. pool tokens (raw units)})",
+    },
+    "Donate to a backstop": {
+      title: "Donate to a backstop",
+      sentence: "Donate {Tokens (raw units)} to backstop for {Lending pool}",
+    },
+    "Claim vested tokens": {
+      title: "Claim vested tokens",
+      sentence: "Claim vested tokens for {Account}",
+    },
+    "Exchange old tokens for new tokens": {
+      title: "Exchange old tokens for new tokens",
+      sentence: "Exchange old tokens for {New tokens (raw units)} new tokens ({Account})",
+    },
+    "Stake tokens in a farm": {
+      title: "Stake tokens in a farm",
+      sentence: "Stake {Stake (raw units)} in farm for {Farmer}",
+    },
+    "Submit work to a farm": {
+      title: "Submit work to a farm",
+      sentence: "Submit farm work for {Farmer}",
+    },
+    "Collect tokens from a farm": {
+      title: "Collect tokens from a farm",
+      sentence: "Collect farm tokens for {Farmer} (round {Farm round})",
+    },
+    "Send tokens to another blockchain": {
+      title: "Send tokens to another blockchain",
+      sentence: "Destroy {Amount} here and create it again on {Destination}",
+    },
+  },
+  labels: same(
+    "Amount", "Recipient", "From", "Spender", "Allowance", "Expires (ledger)", "Owner", "Account", "Asset",
+    "You pay", "Min. received", "Fee",
+    "Action 1", "Amount 1", "Action 2", "Amount 2", "Action 3", "Amount 3", "Action 4", "Amount 4",
+    "Action 5", "Amount 5", "Action 6", "Amount 6", "Action 7", "Amount 7", "Action 8", "Amount 8",
+    "Pays from", "Sends to", "Flash loan", "Loan goes to", "Tokens (raw units)", "Lending pool",
+    "Shares (raw units)", "Min. pool tokens (raw units)", "Loss order", "New tokens (raw units)",
+    "Max. first token", "Max. second token", "Min. first token", "Min. second token", "Valid until",
+    "Pool shares (raw units)", "Max. you pay", "You receive", "Stake (raw units)", "Farmer",
+    "Proof of work", "Farm round", "Destination", "Recipient (raw bytes)", "Max. fee",
+    "Only this address can finish (raw bytes)", "Extra instructions (raw bytes)", "Fee fraction",
+    "Max. token 1", "Max. token 2", "Max. token 3", "Max. token 4", "Min. pool shares (raw units)",
+    "Min. token 1", "Min. token 2", "Min. token 3", "Min. token 4",
+    "Supply", "Withdraw", "Supply as collateral", "Withdraw collateral", "Borrow", "Repay",
+  ),
+  reasons: en.reasons,
+};

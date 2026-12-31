@@ -16,6 +16,10 @@ export interface ShowMessages {
   unshownItems: (count: number) => string;
   differentPayer: (payer: string, source: string) => string;
   extreme: Record<"zero" | "no_practical_limit" | "in_the_past", (label: string) => string>;
+  ledgerPast: string;
+  ledgerApprox: (seconds: number) => string;
+  ledgerFieldPast: (label: string) => string;
+  ledgerFieldApprox: (label: string, seconds: number) => string;
   timeIsOver: string;
   labelsListed: (name: string, draft: boolean) => string;
   labelsSameCode: (draft: boolean) => string;
@@ -91,6 +95,24 @@ export interface ShowMessages {
 
 export type AllMessages = Record<Locale, ShowMessages>;
 
+function approxUnit(seconds: number, units: { d: [string, string]; h: [string, string]; m: [string, string]; s: [string, string] }): string {
+  const pick = (n: number, [one, many]: [string, string]): string => `${n} ${n === 1 ? one : many}`;
+  if (seconds >= 86_400) return pick(Math.round(seconds / 86_400), units.d);
+  if (seconds >= 3_600) return pick(Math.round(seconds / 3_600), units.h);
+  if (seconds >= 60) return pick(Math.round(seconds / 60), units.m);
+  return pick(seconds, units.s);
+}
+
+const EN_UNITS = { d: ["day", "days"], h: ["hour", "hours"], m: ["minute", "minutes"], s: ["second", "seconds"] } as {
+  d: [string, string]; h: [string, string]; m: [string, string]; s: [string, string];
+};
+const ES_UNITS = { d: ["día", "días"], h: ["hora", "horas"], m: ["minuto", "minutos"], s: ["segundo", "segundos"] } as {
+  d: [string, string]; h: [string, string]; m: [string, string]; s: [string, string];
+};
+const FR_UNITS = { d: ["jour", "jours"], h: ["heure", "heures"], m: ["minute", "minutes"], s: ["seconde", "secondes"] } as {
+  d: [string, string]; h: [string, string]; m: [string, string]; s: [string, string];
+};
+
 const en: ShowMessages = {
   from: (source) => `From ${source}`,
   feeFrom: (payer) => `Fee paid by ${payer}`,
@@ -114,6 +136,10 @@ const en: ShowMessages = {
     no_practical_limit: (label) => `${label}: this is the largest possible number, so there is no practical limit.`,
     in_the_past: (label) => `${label}: this time is in the past, by the clock of this computer.`,
   },
+  ledgerPast: "in the past",
+  ledgerApprox: (seconds) => `about ${approxUnit(seconds, EN_UNITS)}`,
+  ledgerFieldPast: (label) => `${label}: this ledger is in the past.`,
+  ledgerFieldApprox: (label, seconds) => `${label}: about ${approxUnit(seconds, EN_UNITS)} from now.`,
   timeIsOver: "in the past, by the clock of this computer",
   labelsListed: (name, draft) => `Labels: ${name}.${draft ? " Draft: no person has reviewed them." : ""}`,
   labelsSameCode: (draft) =>
@@ -209,6 +235,10 @@ const es: ShowMessages = {
     no_practical_limit: (label) => `${label}: es el número más grande posible, así que no hay un límite práctico.`,
     in_the_past: (label) => `${label}: esta fecha ya pasó, según el reloj de este ordenador.`,
   },
+  ledgerPast: "en el pasado",
+  ledgerApprox: (seconds) => `aprox. ${approxUnit(seconds, ES_UNITS)}`,
+  ledgerFieldPast: (label) => `${label}: este ledger ya pasó.`,
+  ledgerFieldApprox: (label, seconds) => `${label}: en aprox. ${approxUnit(seconds, ES_UNITS)}.`,
   timeIsOver: "ya pasó, según el reloj de este ordenador",
   labelsListed: (name, draft) => `Etiquetas: ${name}.${draft ? " Borrador: ninguna persona las ha revisado." : ""}`,
   labelsSameCode: (draft) =>
@@ -304,6 +334,10 @@ const fr: ShowMessages = {
     no_practical_limit: (label) => `${label} : c’est le plus grand nombre possible, donc il n’y a pas de limite pratique.`,
     in_the_past: (label) => `${label} : cette date est passée, selon l’horloge de cet ordinateur.`,
   },
+  ledgerPast: "dans le passé",
+  ledgerApprox: (seconds) => `environ ${approxUnit(seconds, FR_UNITS)}`,
+  ledgerFieldPast: (label) => `${label} : ce ledger est passé.`,
+  ledgerFieldApprox: (label, seconds) => `${label} : dans environ ${approxUnit(seconds, FR_UNITS)}.`,
   timeIsOver: "date passée, selon l’horloge de cet ordinateur",
   labelsListed: (name, draft) => `Étiquettes : ${name}.${draft ? " Brouillon : personne ne les a relues." : ""}`,
   labelsSameCode: (draft) =>

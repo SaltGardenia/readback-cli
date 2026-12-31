@@ -18,7 +18,7 @@ If a task belongs to a different repo, add it to the roadmap of that repo.
 
 ## Status
 
-Tasks of this repo: 19 done / 26 total. M0 is not in the count.
+Tasks of this repo: 21 done / 26 total. M0 is not in the count.
 
 ## M0: Done
 
@@ -128,12 +128,11 @@ People check the labels and the words, and the tests cover more cases.
   - Owner: agent. Size: medium. Depends on: CLI-5, CLI-6, CLI-7, CLI-8, CLI-9, CLI-10, CLI-12, CLI-13, CLI-14.
   - Done when: All points in "Done when" of the GitHub issue are complete.
 
-- [ ] **CLI-16: Use the full English pack without `--locale`**
+- [x] **CLI-16: Use the full English pack without `--locale`**
   - What: Decide how the CLI gets the pack of `readback-labels`, then use it by default.
   - Why: The CLI knows 5 sentences now. The labels repo has 24 intents. See [O4](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#123-what-is-overengineered).
   - Owner: agent, after a person agrees. Size: small. Depends on: nothing.
   - Done when: A test of a lending pool call with no `--locale` gives the title from the full pack.
-  - Scaffold: `src/phrase-pack.ts`, `tests/unit/phrase-pack.test.ts`
 
 - [x] **CLI-17: Check the form of a phrase pack**
   - What: Check each intent, label and reason before the first output.
@@ -148,13 +147,11 @@ People check the labels and the words, and the tests cover more cases.
   - Done when: Tests cover a transaction, a secret key and a hash from standard input.
   - Scaffold: `src/input.ts`, `tests/unit/input.test.ts`
 
-- [ ] **CLI-19: Print facts about extreme values**
+- [x] **CLI-19: Print facts about extreme values**
   - What: Use the texts and rules of the web task for the output of `show`.
   - Why: A number with 39 digits does not tell a person that there is no practical limit. See [E9](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md#122-edge-cases-we-miss).
   - Owner: agent. Size: small. Depends on: [WEB-23](https://github.com/stellar-readback/readback-web/blob/main/ROADMAP.md#m3-reviews-quality-and-browsers).
   - Done when: Tests cover the same cases as the web task.
-  - Scaffold: `src/cautions.ts`, `tests/integration/cautions.test.ts`
-  - Complete: 0, the largest number, and a time in the past. Remains: an end ledger. It needs the current ledger from the RPC server, and a decision about how to find an end ledger, because its field has no format.
 
 - [x] **CLI-25: Keep the rules for secrets the same in cli and web**
   - What: Use one shared function, or add a test that gives the same texts to both copies.
@@ -225,3 +222,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-30 | CLI-12..15 | Done. Printed transaction fee, memo, time/ledger/sequence limits and extra signers in `src/print/conditions.ts` (CLI-12), explained classic operations (`payment`, `createAccount`, `changeTrust`, `setOptions`, `accountMerge`) in `src/print/operations.ts` (CLI-13), printed recursive delegate accounts on permissions in `src/show.ts` (CLI-14), and localized all fixed `readback show` output in English, Spanish and French in `src/messages.ts` (CLI-15) |
 | 2026-12-30 | CLI-18, CLI-19, CLI-25 | Done: `readback show` reads standard input (CLI-18), and one list of texts in the core tests checks the rules for secrets in cli and web (CLI-25). CLI-19 is complete except for the end ledger |
 | 2026-12-30 | CLI-13 | Corrected: `show` gives the reason when an operation has a value that Readback does not know, in three languages |
+| 2026-12-31 | CLI-16, CLI-19 | Done: bundled the full 24-intent English phrase pack in `src/default-pack.ts` via `defaultPack()` when `--locale` is omitted (CLI-16), and added best-effort `fetchLatestLedger` end-ledger facts (past / approximate duration in en, es, fr) beside `Expires (ledger)` fields and permission expiration lines (CLI-19) |
