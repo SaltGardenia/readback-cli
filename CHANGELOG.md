@@ -17,3 +17,4 @@
 - `show` says when an operation has a value that this version does not know.
 - `show` uses the full 24-intent English phrase pack by default when `--locale` is omitted (`CLI-16`).
 - `show` fetches the latest ledger (best-effort, for live transactions only) to show factual past / approximate duration notes beside `Expires (ledger)` fields and permission expiration ledgers in English, Spanish, and French (`CLI-19`).
+- The English texts for a flash loan, a lending pool and backstop rewards are more exact, as in `readback-labels`.

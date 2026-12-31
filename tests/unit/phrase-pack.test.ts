@@ -107,7 +107,7 @@ describe("the default pack (CLI-16)", () => {
 
     const run = await readback("show", tx, "--rpc-url", url, "--descriptors", files);
     expect(run.code).toBe(0);
-    expect(run.stdout).toContain("Lending pool: Supply 10 POOL");
+    expect(run.stdout).toContain("Use a lending pool. Action 1: Supply 10 POOL");
   });
 
   it("a swap call with no --locale uses Swap tokens from the full English pack (CORE-23)", async () => {
