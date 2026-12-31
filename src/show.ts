@@ -1,6 +1,6 @@
 import {
-  type AuthEntryView, type AuthNodeView, type DelegateView, en, type InvocationView, type Line, parseDescriptor,
-  type PhrasePack, readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence,
+  type AuthEntryView, type AuthNodeView, type DelegateView, en, type InvocationView, type Line, type OperationView,
+  parseDescriptor, type PhrasePack, readAuthPreimage, ReadbackError, type ReadContext, readTransaction, type Resolver, toSentence,
   type TransactionView,
 } from "stellar-readback";
 import { createRpcResolver, findTransaction } from "stellar-readback/rpc";
@@ -172,11 +172,11 @@ class Printer {
     this.node(entry.root, `${indent}  `);
   }
 
-  private noteForUnexplained(type: string, rawNote: string): string {
+  private noteForUnexplained({ type, note, unexplainedReason }: OperationView): string {
     if (type === "invokeHostFunction") {
-      return rawNote.includes("uploads") ? this.msg.uploadContract : this.msg.createContract;
+      return note?.includes("uploads") ? this.msg.uploadContract : this.msg.createContract;
     }
-    return this.msg.notAContractCall;
+    return unexplainedReason === "unknown_value" ? this.msg.unknownValue : this.msg.notAContractCall;
   }
 
   transaction(view: TransactionView): void {
@@ -197,7 +197,7 @@ class Printer {
           this.rows(op.raw, "      ", false);
         }
       } else {
-        if (op.note !== undefined) out(`  ${this.noteForUnexplained(op.type, op.note)}`);
+        if (op.note !== undefined) out(`  ${this.noteForUnexplained(op)}`);
         if (op.raw) this.rows(op.raw, "    ", false);
       }
       for (const entry of op.auth) {

@@ -27,6 +27,7 @@ export interface ShowMessages {
   failed: string;
   labelsAreStatements: string;
   notAContractCall: string;
+  unknownValue: string;
   uploadContract: string;
   createContract: string;
   // Transaction conditions (CLI-12)
@@ -125,6 +126,7 @@ const en: ShowMessages = {
   failed: "This transaction FAILED. It did not do what is shown here. The network charged only the fee.",
   labelsAreStatements: "Labels are statements by their authors. They do not show if a contract is honest.",
   notAContractCall: "This operation is not a contract call. Readback does not explain it.",
+  unknownValue: "This operation has a value that this version of Readback does not know. Readback does not explain it.",
   uploadContract: "This operation uploads contract code. Readback does not explain it.",
   createContract: "This operation creates a contract. Readback does not explain it.",
   feeMax: "Max. fee",
@@ -219,6 +221,7 @@ const es: ShowMessages = {
   failed: "Esta transacción FALLÓ. No hizo lo que se muestra aquí. La red solo cobró la comisión.",
   labelsAreStatements: "Las etiquetas son declaraciones de sus autores. No demuestran si un contrato es honesto.",
   notAContractCall: "Esta operación no es una llamada a un contrato. Readback no la explica.",
+  unknownValue: "Esta operación tiene un valor que esta versión de Readback no conoce. Readback no la explica.",
   uploadContract: "Esta operación sube código de un contrato. Readback no la explica.",
   createContract: "Esta operación crea un contrato. Readback no la explica.",
   feeMax: "Comisión máx.",
@@ -313,6 +316,7 @@ const fr: ShowMessages = {
   failed: "Cette transaction a ÉCHOUÉ. Elle n’a pas fait ce qui est affiché ici. Le réseau a prélevé seulement les frais.",
   labelsAreStatements: "Les étiquettes sont des déclarations de leurs auteurs. Elles ne montrent pas si un contrat est honnête.",
   notAContractCall: "Cette opération n’est pas un appel de contrat. Readback ne l’explique pas.",
+  unknownValue: "Cette opération contient une valeur que cette version de Readback ne connaît pas. Readback ne l’explique pas.",
   uploadContract: "Cette opération envoie du code de contrat. Readback ne l’explique pas.",
   createContract: "Cette opération crée un contrat. Readback ne l’explique pas.",
   feeMax: "Frais max.",

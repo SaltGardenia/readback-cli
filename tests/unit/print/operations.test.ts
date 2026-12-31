@@ -1,8 +1,10 @@
 // CLI-13: readback show prints explanations of classic operations (payment, createAccount, changeTrust, setOptions, accountMerge)
 import { xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
+import { en } from "stellar-readback";
 import { ALICE, BOB, CAROL, envelope, type Json, sha256, USDC_ISSUER } from "../../../../readback-core/tests/helpers/build.ts";
-import { NO_SERVER, readback } from "../../helpers/cli.ts";
+import { folder, NO_SERVER, readback } from "../../helpers/cli.ts";
+import { MESSAGES } from "../../../src/messages.ts";
 
 const USDC_ASSET: Json = { credit_alphanum4: { asset_code: "USDC", issuer: USDC_ISSUER } };
 const MAX_I64 = "9223372036854775807";
@@ -93,6 +95,18 @@ describe("classic operations (CLI-13)", () => {
     expect(run.stdout).toMatch(/close/i);
     expect(run.stdout).toMatch(/caution/i);
     expect(run.stdout).not.toMatch(/Readback does not explain it/i);
+  });
+
+  it("an unknown value gives the reason in each language, and the raw contents", async () => {
+    const op: Json = { source_account: null, body: { change_trust: { line: USDC_ASSET, limit: "-1" } } };
+    const packs = folder(Object.fromEntries(["en", "es", "fr"].map((locale) => [`${locale}.json`, JSON.stringify({ ...en, locale })])));
+    for (const locale of ["en", "es", "fr"] as const) {
+      const run = await readback("show", envelope([op], ALICE), "--rpc-url", NO_SERVER, "--locale", `${packs}/${locale}.json`);
+      expect(run.code).toBe(0);
+      expect(run.stdout).toContain(MESSAGES[locale].unknownValue);
+      expect(run.stdout).not.toContain(MESSAGES[locale].notAContractCall);
+      expect(run.stdout).toContain(USDC_ISSUER);
+    }
   });
 
   it("the raw contents are still in the output", async () => {
