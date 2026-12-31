@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "description": "Command line tool to write, check and use Stellar label files.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stellar-readback/readback-cli.git"
+  },
+  "homepage": "https://stellar-readback.vercel.app",
+  "bugs": "https://github.com/stellar-readback/readback-cli/issues",
   "author": "readback contributors",
   "type": "module",
   "engines": {

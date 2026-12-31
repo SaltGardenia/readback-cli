@@ -1,5 +1,9 @@
 # readback-cli
 
+[![CI](https://github.com/stellar-readback/readback-cli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stellar-readback/readback-cli/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Open the page](https://img.shields.io/badge/open-the_page-17529c.svg)](https://stellar-readback.vercel.app)
+
 A label file tells a wallet how to show a contract call in plain words. This tool helps you to write a label file, to check it, and to see the result.
 
 You do not need to know how Stellar stores its data. If you only want to read one transaction, `readback-web` is easier.
@@ -22,6 +26,16 @@ readback check descriptors
 
 ```sh
 readback show <transaction> --descriptors descriptors
+```
+
+A part of the result:
+
+```text
+Swap 18389.4472224 VELO:GDM4…2M5M for at least 199.1239163 XLM
+  You pay        18389.4472224 VELO:GDM4…2M5M
+  Min. received  199.1239163 XLM
+  Labels: Aquarius router. Draft: no person has reviewed them.
+  +2 more in the raw call
 ```
 
 You can also use a pipe. Then the transaction is not in the history of the terminal.
@@ -78,14 +92,22 @@ The unit tests run `dist/main.js`, so build before you test.
 
 More documents: [roadmap](ROADMAP.md), [project structure](docs/project_structure.md), [constraints for AI agents](docs/Constraints.md), [architecture](https://github.com/stellar-readback/readback-core/blob/main/docs/ARCHITECTURE.md), [data flow](https://github.com/stellar-readback/readback-core/blob/main/docs/FLOW.md) and [decisions](https://github.com/stellar-readback/readback-core/blob/main/docs/Decision.md).
 
+## Help
+
+You can help with code, labels or words. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup in one block, and the [open issues](https://github.com/stellar-readback/readback-cli/issues) say what is necessary.
+
+| Maintainer | Questions | Security problems |
+|---|---|---|
+| [@Teescom](https://github.com/Teescom) | [Open an issue](https://github.com/stellar-readback/readback-cli/issues/new/choose) | [Report in private](https://github.com/stellar-readback/readback-cli/security/advisories/new) |
+
 ## The four repos
 
 | Repo | What it is |
 |---|---|
-| `readback-core` | The library that reads a call and explains it |
-| `readback-cli` | The command line tool to write, check and use label files |
-| `readback-labels` | The label files, with the evidence for each one |
-| `readback-web` | The web page for everybody |
+| [`readback-core`](https://github.com/stellar-readback/readback-core) | The library that reads a call and explains it |
+| [`readback-cli`](https://github.com/stellar-readback/readback-cli) | The command line tool to write, check and use label files |
+| [`readback-labels`](https://github.com/stellar-readback/readback-labels) | The label files, with the evidence for each one |
+| [`readback-web`](https://github.com/stellar-readback/readback-web) | The web page for everybody |
 
 ## License
 

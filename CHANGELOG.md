@@ -21,3 +21,4 @@
 - `show` explains path payments and offers in three languages, and shows all actions of a lending pool call in the sentence.
 - An operation type that this version does not know shows its raw contents.
 - Added `--annotations` to `readback check` for GitHub Actions pull-request file annotations, added `wasm` and `annotations` inputs to `action.yml` for checking against locally built Wasm files, and added `docs/github-check.md`. If the Wasm is new, the check still names each function and argument that does not fit.
+- Simpler rules for contributors: one block of setup commands, and no change of `ROADMAP.md` in a pull request.
