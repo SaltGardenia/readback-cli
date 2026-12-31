@@ -223,3 +223,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-30 | CLI-18, CLI-19, CLI-25 | Done: `readback show` reads standard input (CLI-18), and one list of texts in the core tests checks the rules for secrets in cli and web (CLI-25). CLI-19 is complete except for the end ledger |
 | 2026-12-30 | CLI-13 | Corrected: `show` gives the reason when an operation has a value that Readback does not know, in three languages |
 | 2026-12-31 | CLI-16, CLI-19 | Done: bundled the full 24-intent English phrase pack in `src/default-pack.ts` via `defaultPack()` when `--locale` is omitted (CLI-16), and added best-effort `fetchLatestLedger` end-ledger facts (past / approximate duration in en, es, fr) beside `Expires (ledger)` fields and permission expiration lines (CLI-19) |
+| 2026-12-31 | [CORE-33](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md#m5-later) | CI gives a warning when a pull request does not change `ROADMAP.md`. It does not stop the pull request |
