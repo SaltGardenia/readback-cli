@@ -1,4 +1,5 @@
 // CLI-17 (phrase pack validation) and CLI-16 (default full English pack)
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { en } from "stellar-readback";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,9 @@ import {
 import { wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
 import { folder, NO_SERVER, paymentXdr, readback } from "../helpers/cli.ts";
 import { serve } from "../helpers/server.ts";
+import { defaultPack } from "../../src/phrase-pack.ts";
+
+const LABELS_ENGLISH = new URL("../../../readback-labels/phrases/en.json", import.meta.url);
 
 function basePack(): Record<string, unknown> {
   return {
@@ -77,6 +81,11 @@ describe("a phrase pack", () => {
 });
 
 describe("the default pack (CLI-16)", () => {
+  // CI checks out readback-labels. If this fails, copy the change of phrases/en.json to src/default-pack.ts.
+  it.skipIf(!existsSync(LABELS_ENGLISH))("is the same as phrases/en.json of readback-labels", () => {
+    expect(defaultPack()).toEqual(JSON.parse(readFileSync(LABELS_ENGLISH, "utf8")));
+  });
+
   it("a lending pool call with no --locale uses the sentence from the full English pack", async () => {
     const wasm = wasmWithSpec([
       structSpec("Request", [["amount", "i128"], ["request_type", "u32"]]),

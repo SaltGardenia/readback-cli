@@ -26,6 +26,12 @@ jobs:
           repository: ${{ github.repository_owner }}/readback-core
           path: readback-core
           persist-credentials: false
+      # For the tests that read phrases/. They need no build of this repo.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/readback-labels
+          path: readback-labels
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
