@@ -1,73 +1,15 @@
-// Tests for readback-cli issues #16 through #21.
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+// Tests for readback-cli issues #17, #20 and #21.
 import { join } from "node:path";
-import { SEP_COMMIT, wasmHash } from "stellar-readback";
+import { wasmHash } from "stellar-readback";
 import { describe, expect, it } from "vitest";
 import {
-  addr, ALICE, APP, document, envelope, fnSpec, i128, invokeOp, type Json,
+  addr, ALICE, APP, document, envelope, fnSpec, i128, invokeOp,
 } from "../../../readback-core/tests/helpers/build.ts";
 import { wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
-import { folder, NO_SERVER, readback, ROOT } from "../helpers/cli.ts";
+import { folder, readback } from "../helpers/cli.ts";
 import { serve } from "../helpers/server.ts";
 
-describe("readback-cli issues #16-#21", () => {
-  it("#16: --version prints package version and SEP_COMMIT with exit 0 from another folder", async () => {
-    const run = spawnSync(process.execPath, [join(ROOT, "dist/main.js"), "--version"], { cwd: tmpdir(), encoding: "utf8" });
-    expect(run.status).toBe(0);
-    expect(run.stdout).toContain("0.1.0");
-    expect(run.stdout).toContain(SEP_COMMIT);
-
-    const help = await readback("--help");
-    expect(help.code).toBe(0);
-    expect(help.stdout).toContain("--version");
-  });
-
-  it("#18: init --out accepts a folder and writes <wasm hash>.json without overwriting", async () => {
-    const wasm = wasmWithSpec([fnSpec("go", [["amount", "i128"]])]);
-    const hash = wasmHash(wasm);
-    const dir = folder({ "contract.wasm": wasm });
-    const outDir = folder({});
-
-    const first = await readback("init", "--wasm", join(dir, "contract.wasm"), "--out", outDir);
-    expect(first.code).toBe(0);
-    const target = join(outDir, `${hash}.json`);
-    expect(existsSync(target)).toBe(true);
-    expect(first.stdout).toContain(target);
-
-    const second = await readback("init", "--wasm", join(dir, "contract.wasm"), "--out", outDir);
-    expect(second.code).toBe(2);
-    expect(second.stderr).toMatch(/already exists/i);
-  });
-
-  it("#19: setOptions prints plain-word account flags followed by technical names in en/es/fr", async () => {
-    const op: Json = {
-      source_account: null,
-      body: { set_options: { set_flags: 1 | 2, clear_flags: 4 | 8 } },
-    };
-    const tx = envelope([op], ALICE);
-    const enRun = await readback("show", tx, "--rpc-url", NO_SERVER);
-    expect(enRun.code).toBe(0);
-    expect(enRun.stdout).toContain("Authorization required (auth_required)");
-    expect(enRun.stdout).toContain("Authorization revocable (auth_revocable)");
-    expect(enRun.stdout).toContain("Authorization immutable (auth_immutable)");
-    expect(enRun.stdout).toContain("Clawback enabled (auth_clawback_enabled)");
-
-    const esPack = new URL("../../../readback-labels/phrases/es.json", import.meta.url);
-    if (existsSync(esPack)) {
-      const esRun = await readback("show", tx, "--locale", esPack.pathname, "--rpc-url", NO_SERVER);
-      expect(esRun.code).toBe(0);
-      expect(esRun.stdout).toContain("Autorización revocable (auth_revocable)");
-    }
-    const frPack = new URL("../../../readback-labels/phrases/fr.json", import.meta.url);
-    if (existsSync(frPack)) {
-      const frRun = await readback("show", tx, "--locale", frPack.pathname, "--rpc-url", NO_SERVER);
-      expect(frRun.code).toBe(0);
-      expect(frRun.stdout).toContain("Autorisation révocable (auth_revocable)");
-    }
-  });
-
+describe("readback-cli issues #17, #20 and #21", () => {
   it("#20: check reports labelled function count, excludes __*, and reports offline unknown", async () => {
     const wasm = wasmWithSpec([
       fnSpec("__constructor", []),

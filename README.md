@@ -60,7 +60,7 @@ readback show <transaction> --rpc-url http://localhost:8000/soroban/rpc --networ
 
 With `show --json`, the output includes a top-level `labels` object keyed by Wasm hash (`name`, `status`, and `source`; `status` is `null` when no review file exists). With `--hash --json`, it also includes top-level `ledger` and `successful` fields.
 
-`readback --help` shows all options, and `readback --version` prints the version and draft standard commit. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
+`readback --help` shows all options. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
 
 ## Two rules
 

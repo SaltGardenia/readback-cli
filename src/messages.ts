@@ -1,4 +1,3 @@
-import type { AccountFlag } from "stellar-readback";
 import { type ExchangeMessages, exchangeMessages } from "./messages-exchange.ts";
 
 export type Locale = "en" | "es" | "fr";
@@ -85,7 +84,6 @@ export interface ShowMessages {
   inflationDest: string;
   clearFlags: string;
   setFlags: string;
-  flags: Record<AccountFlag, string>;
   masterWeight: string;
   lowThreshold: string;
   medThreshold: string;
@@ -206,12 +204,6 @@ const en: ShowMessages = {
   inflationDest: "Inflation destination",
   clearFlags: "Clear flags",
   setFlags: "Set flags",
-  flags: {
-    auth_required: "Authorization required",
-    auth_revocable: "Authorization revocable",
-    auth_immutable: "Authorization immutable",
-    auth_clawback_enabled: "Clawback enabled",
-  },
   masterWeight: "Master key weight",
   lowThreshold: "Low threshold",
   medThreshold: "Medium threshold",
@@ -312,12 +304,6 @@ const es: ShowMessages = {
   inflationDest: "Destino de inflación",
   clearFlags: "Quitar banderas",
   setFlags: "Activar banderas",
-  flags: {
-    auth_required: "Autorización requerida",
-    auth_revocable: "Autorización revocable",
-    auth_immutable: "Autorización inmutable",
-    auth_clawback_enabled: "Recuperación activada",
-  },
   masterWeight: "Peso de la clave principal",
   lowThreshold: "Umbral bajo",
   medThreshold: "Umbral medio",
@@ -418,12 +404,6 @@ const fr: ShowMessages = {
   inflationDest: "Destination d’inflation",
   clearFlags: "Retirer les drapeaux",
   setFlags: "Activer les drapeaux",
-  flags: {
-    auth_required: "Autorisation requise",
-    auth_revocable: "Autorisation révocable",
-    auth_immutable: "Autorisation immuable",
-    auth_clawback_enabled: "Récupération activée",
-  },
   masterWeight: "Poids de la clé principale",
   lowThreshold: "Seuil bas",
   medThreshold: "Seuil moyen",

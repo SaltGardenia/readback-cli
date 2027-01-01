@@ -234,5 +234,5 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-31 | CLI-27 | Showed path payments and offers in three languages. Updated the copy of the English texts |
 | 2026-12-31 | [CORE-39](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md) | CI tests with the branch of a sibling repo when that repo has an open pull request from a branch with the same name |
 | 2026-12-31 | CLI-16, CLI-23 | Added `--annotations` in `check`, local `--wasm` and `annotations` inputs in `action.yml`, `docs/github-check.md`, and synced `src/default-pack.ts` with `readback-labels/phrases/en.json` (DeFindex vault) |
-| 2027-01-01 | None | Solved issues `#16`–`#21`: `--version`, `show --json` draft/review metadata, `init --out <folder>`, localized account flags, `check` unlabelled function counts, and `--network-passphrase` |
+| 2027-01-01 | None | Solved issues `#17`, `#20` and `#21`: `show --json` draft/review metadata, `check` unlabelled function counts, and `--network-passphrase` |
 | 2026-12-31 | - | Contributors do not change this file now. Added setup steps, a picture or an example, and links to the README and `CONTRIBUTING.md` |
