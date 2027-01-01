@@ -52,7 +52,15 @@ readback show --hash <transaction hash> --descriptors descriptors
 
 If a transaction failed on the network, the first line says so.
 
-`readback --help` shows all options. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
+For a local or custom network, pass both `--rpc-url` and `--network-passphrase`:
+
+```sh
+readback show <transaction> --rpc-url http://localhost:8000/soroban/rpc --network-passphrase "Standalone Network ; February 2017"
+```
+
+With `show --json`, the output includes a top-level `labels` object keyed by Wasm hash (`name`, `status`, and `source`; `status` is `null` when no review file exists). With `--hash --json`, it also includes top-level `ledger` and `successful` fields.
+
+`readback --help` shows all options, and `readback --version` prints the version and draft standard commit. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
 
 ## Two rules
 

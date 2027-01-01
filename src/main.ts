@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { ReadbackError } from "stellar-readback";
+import { readFileSync } from "node:fs";
+import { ReadbackError, SEP_COMMIT } from "stellar-readback";
 import { readArguments } from "./arguments.ts";
 import { check } from "./check.ts";
 import { init } from "./init.ts";
@@ -11,14 +12,14 @@ import { clean, note, out, UsageError } from "./text.ts";
 const HELP = `Readback shows what a Stellar contract call does, in clear text.
 
 Commands
-  readback init --contract <id> [--out file]    Make a draft label file from a contract
-  readback init --wasm <file> [--out file]      Make a draft label file from a Wasm file
-  readback check <files or folders>             Check label files
+  readback init --contract <id> [--out file or dir]   Make a draft label file from a contract
+  readback init --wasm <file> [--out file or dir]     Make a draft label file from a Wasm file
+  readback check <files or folders>                   Check label files
       --wasm <file>       Compare with the interface in this Wasm file
       --offline           Use no network. Check only the format of each file
       --annotations       Print GitHub Actions error annotations beside each file
       --json              Print a report for other tools
-  readback show <transaction>                   Show what a transaction does
+  readback show <transaction>                         Show what a transaction does
       <transaction> is base64 XDR. Use - or a pipe to read it from standard input
       --hash              <transaction> is the hash of a recent transaction. The RPC server gets it
       --descriptors <dir> Use the label files in this folder
@@ -27,15 +28,26 @@ Commands
       --json              Print the view for other tools
 
 Options for all commands
-  --network public|testnet   The default is public
-  --rpc-url <url>            Use a different RPC server
+  --network public|testnet        The default is public
+  --rpc-url <url>                 Use a different RPC server
+  --network-passphrase <text>     Use with --rpc-url for a local or other network
+  --version                       Print the version and draft standard commit
 
 Exit codes
   0  correct
   1  a check failed
   2  incorrect use, or a network error`;
 
-const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
+const NETWORK = {
+  network: { type: "string" },
+  "rpc-url": { type: "string" },
+  "network-passphrase": { type: "string" },
+} as const;
+
+function versionText(): string {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version?: string };
+  return `stellar-readback-cli ${pkg.version ?? "0.0.0"} (SEP draft ${SEP_COMMIT})`;
+}
 
 /** Stops before a text with a secret goes to a command. The message never repeats the text. */
 function refuseSecrets(args: readonly string[]): void {
@@ -54,6 +66,10 @@ async function run(args: string[]): Promise<number> {
   const [command, ...rest] = args;
   if (command === "--help" || command === "-h" || command === "help" || rest.includes("--help")) {
     out(HELP);
+    return 0;
+  }
+  if (command === "--version" || command === "-V") {
+    out(versionText());
     return 0;
   }
   switch (command) {

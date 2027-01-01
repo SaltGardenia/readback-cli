@@ -20,6 +20,7 @@ const NETWORKS: Record<string, Network> = {
 export interface NetworkOptions {
   network?: string | undefined;
   "rpc-url"?: string | undefined;
+  "network-passphrase"?: string | undefined;
 }
 
 function networkLabel(passphrase: string): string {
@@ -29,6 +30,22 @@ function networkLabel(passphrase: string): string {
 }
 
 export function chooseNetwork(options: NetworkOptions): Network {
+  if (options["network-passphrase"] !== undefined) {
+    if (options.network !== undefined) {
+      throw new UsageError("Use either --network or --network-passphrase, not both.");
+    }
+    if (options["rpc-url"] === undefined) {
+      throw new UsageError("--network-passphrase requires --rpc-url.");
+    }
+    if (options["network-passphrase"].trim() === "") {
+      throw new UsageError("--network-passphrase must not be empty.");
+    }
+    const rpcUrl = options["rpc-url"];
+    if (!/^https?:$/.test(URL.canParse(rpcUrl) ? new URL(rpcUrl).protocol : "")) {
+      throw new UsageError("--rpc-url must be an http or https address.");
+    }
+    return { networkPassphrase: options["network-passphrase"], rpcUrl };
+  }
   const name = options.network ?? "public";
   const network = Object.hasOwn(NETWORKS, name) ? NETWORKS[name] : undefined;
   if (!network) throw new UsageError("--network must be public or testnet.");
