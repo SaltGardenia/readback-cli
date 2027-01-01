@@ -325,8 +325,23 @@ export async function show(
     else out(msg.failed, "");
   }
   const printer = new Printer(pack, reviews, hashes, isHash ? null : Date.now(), latestLedger);
-  if (options.json) out(JSON.stringify(view ?? entry, null, 2));
-  else if (view) printer.transaction(view);
+  if (options.json) {
+    const labels: Record<string, { name: string | null; status: "draft" | "reviewed" | null; source: string | null }> = {};
+    for (const hash of new Set(hashes.values())) {
+      const review = reviews.get(hash);
+      if (review) {
+        labels[hash] = { name: review.name, status: review.status, source: review.source?.url ?? null };
+      } else if (descriptors.has(hash)) {
+        labels[hash] = { name: null, status: null, source: null };
+      }
+    }
+    const payload = {
+      ...(view ?? entry),
+      labels,
+      ...(isHash && asOfLedger !== undefined ? { ledger: asOfLedger, successful: !failed } : {}),
+    };
+    out(JSON.stringify(payload, null, 2));
+  } else if (view) printer.transaction(view);
   else if (entry) printer.entry(entry, "");
 
   if (rpcFailure !== undefined) {

@@ -29,6 +29,7 @@ Commands
 
 Options for all commands
   --network public|testnet   The default is public
+  --network-passphrase <text>  Use with --rpc-url for a local or other network
   --rpc-url <url>            Use a different RPC server
   --version                  Print the version of readback and the SEP commit
 
@@ -37,7 +38,7 @@ Exit codes
   1  a check failed
   2  incorrect use, or a network error`;
 
-const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
+const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" }, "network-passphrase": { type: "string" } } as const;
 
 /** The version of this command. It is read beside the built file, so the folder does not matter. */
 const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;

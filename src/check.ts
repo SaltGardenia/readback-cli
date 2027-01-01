@@ -11,6 +11,12 @@ export interface Problem extends Issue {
   /** The function with the problem, or null for the full file. */
   function: string | null;
 }
+export interface FunctionCoverage {
+  labelled: number;
+  total: number;
+  unlabelled: string[];
+}
+
 export interface FileReport {
   file: string;
   ok: boolean;
@@ -18,6 +24,8 @@ export interface FileReport {
   checkedAgainst: string[];
   /** The Wasm hashes in this file whose interface was not available. */
   notChecked: string[];
+  /** Function label coverage when a contract interface was available, or null otherwise. */
+  coverage: FunctionCoverage | null;
   problems: Problem[];
 }
 
@@ -29,8 +37,19 @@ const secretReport = (file: string, message: string): FileReport => ({
   ok: false,
   checkedAgainst: [],
   notChecked: [],
+  coverage: null,
   problems: [{ code: "secret_key", message, path: [], function: null }],
 });
+
+function computeCoverage(spec: xdr.ScSpecEntry[], describedFunctions: Record<string, unknown>): FunctionCoverage {
+  const names = [...new Set(
+    spec
+      .flatMap((entry) => (entry.type === "scSpecEntryFunctionV0" ? [entry.functionV0.name.toJson()] : []))
+      .filter((name) => !name.startsWith("__")),
+  )].sort();
+  const unlabelled = names.filter((name) => !Object.hasOwn(describedFunctions, name));
+  return { labelled: names.length - unlabelled.length, total: names.length, unlabelled };
+}
 
 /** `given` is the interface of the Wasm file from the user. It is used when the label file does not list that Wasm yet. */
 export async function checkText(file: string, text: string, specs: SpecSource, given?: FoundSpec): Promise<FileReport> {
@@ -42,7 +61,7 @@ export async function checkText(file: string, text: string, specs: SpecSource, g
   }
   const parsed = parseDescriptor(text);
   if (!parsed.ok) {
-    return { file, ok: false, checkedAgainst: [], notChecked: [], problems: parsed.errors.map((e) => ({ ...e, function: null })) };
+    return { file, ok: false, checkedAgainst: [], notChecked: [], coverage: null, problems: parsed.errors.map((e) => ({ ...e, function: null })) };
   }
   const { document } = parsed;
   const problems = new Map<string, Problem>();
@@ -53,6 +72,7 @@ export async function checkText(file: string, text: string, specs: SpecSource, g
   };
   const checkedAgainst: string[] = [];
   const notChecked: string[] = [];
+  let coverageSpec: xdr.ScSpecEntry[] | null = null;
   for (const hash of new Set(document.wasm_hashes)) {
     const found = await specs(hash);
     if (!found) {
@@ -60,14 +80,20 @@ export async function checkText(file: string, text: string, specs: SpecSource, g
       continue;
     }
     checkedAgainst.push(hash);
-    if (found.spec) collect(validateDescriptor(document, found.spec).invalid);
-    else problems.set(hash, { code: "spec_missing", message: `The Wasm ${hash} has no readable interface.`, path: [], function: null });
+    if (found.spec) {
+      coverageSpec ??= found.spec;
+      collect(validateDescriptor(document, found.spec).invalid);
+    } else {
+      problems.set(hash, { code: "spec_missing", message: `The Wasm ${hash} has no readable interface.`, path: [], function: null });
+    }
   }
   if (checkedAgainst.length === 0) {
     // A changed contract has a new hash, so the names must be compared before the new hash is in the file.
+    if (given?.spec) coverageSpec ??= given.spec;
     collect((given?.spec ? validateDescriptor(document, given.spec) : validateStructure(document)).invalid);
   }
-  return { file, ok: problems.size === 0, checkedAgainst, notChecked, problems: [...problems.values()] };
+  const coverage = coverageSpec ? computeCoverage(coverageSpec, document.functions) : null;
+  return { file, ok: problems.size === 0, checkedAgainst, notChecked, coverage, problems: [...problems.values()] };
 }
 
 const escapeProperty = (text: string): string =>
@@ -136,6 +162,14 @@ export async function check(
       const where = [...(problem.function === null ? [] : [problem.function]), ...problem.path].join(" > ");
       out(clean(`        ${where === "" ? "" : `${where}: `}${problem.message}`));
       if (options.annotations) out(githubAnnotation(report.file, problem));
+    }
+    if (report.coverage !== null) {
+      out(`        ${report.coverage.labelled} of ${report.coverage.total} functions have labels.`);
+      if (report.coverage.unlabelled.length > 0) {
+        out(clean(`        Functions without a label: ${report.coverage.unlabelled.join(", ")}`));
+      }
+    } else if (report.ok) {
+      out("        Functions with labels: not known without a contract interface.");
     }
     if (report.ok && report.notChecked.length > 0) {
       out(`        Not compared with a contract interface: ${report.notChecked.join(", ")}`);
