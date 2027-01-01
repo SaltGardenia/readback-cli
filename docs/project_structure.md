@@ -19,7 +19,7 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 ├── CONTRIBUTING.md            How to help
 ├── LICENSE                    Apache-2.0
 ├── README.md                  How to use the three commands
-├── ROADMAP.md                 Remaining tasks. Every contribution updates it
+├── ROADMAP.md                 Remaining tasks. A maintainer updates it
 ├── SECURITY.md                How to report a security problem
 ├── action.yml                 GitHub Action that runs "readback check" from npm
 ├── docs/

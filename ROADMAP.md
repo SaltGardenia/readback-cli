@@ -4,13 +4,12 @@ This file has the remaining tasks of `readback-cli`. The [roadmap of readback-co
 
 ## How to update this file
 
-Every contribution updates this file in the same pull request:
+A maintainer updates this file after a merge. A contribution does not change it, so pull requests do not conflict here. For each merge:
 
 1. Tick the task when each point in "Done when" is true. If only a part is complete, do not tick it. Write below the task what remains.
 2. Add a task for each new problem that you found. Use the next free number. Never use a number again, also after you remove a task.
 3. Correct the count in "Status", and each "Depends on" that changed.
 4. Add a line to the change log at the end.
-5. If your change has no effect on the roadmap, say so in the pull request.
 
 If a task belongs to a different repo, add it to the roadmap of that repo.
 
@@ -235,3 +234,4 @@ An agent must not do these: CLI-1, CLI-22.
 | 2026-12-31 | CLI-27 | Showed path payments and offers in three languages. Updated the copy of the English texts |
 | 2026-12-31 | [CORE-39](https://github.com/stellar-readback/readback-core/blob/main/ROADMAP.md) | CI tests with the branch of a sibling repo when that repo has an open pull request from a branch with the same name |
 | 2026-12-31 | CLI-16, CLI-23 | Added `--annotations` in `check`, local `--wasm` and `annotations` inputs in `action.yml`, `docs/github-check.md`, and synced `src/default-pack.ts` with `readback-labels/phrases/en.json` (DeFindex vault) |
+| 2026-12-31 | - | Contributors do not change this file now. Added setup steps, a picture or an example, and links to the README and `CONTRIBUTING.md` |
