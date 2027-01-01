@@ -9,7 +9,9 @@ This repo is one npm package, `stellar-readback-cli`, with the command `readback
 ├── .github/
 │   ├── ISSUE_TEMPLATE/        Forms for a problem and an idea
 │   ├── pull_request_template.md
-│   └── workflows/ci.yml       Builds core, then build, types, lint and tests
+│   └── workflows/
+│       ├── ci.yml             Builds core, then build, types, lint and tests
+│       └── malware.yml        Starts the malware check of readback-core for a pull request and each week
 ├── .editorconfig              Text format: UTF-8, LF, two spaces
 ├── .gitignore                 Files that git ignores
 ├── AGENTS.md                  Instructions for coding agents
