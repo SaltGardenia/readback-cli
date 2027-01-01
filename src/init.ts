@@ -1,4 +1,5 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { FieldDescriptor, FunctionDescriptor } from "stellar-readback";
 import { specFromWasm, wasmHash } from "stellar-readback";
 import { createRpcResolver } from "stellar-readback/rpc";
@@ -44,6 +45,11 @@ export function draftDescriptor(hash: string, spec: xdr.ScSpecEntry[]): { text: 
   return { text: `${JSON.stringify(document, null, 2)}\n`, guessed };
 }
 
+/** The file to write: the path given, or `<Wasm hash>.json` inside it when that path is a folder. */
+function outputPath(out: string, hash: string): string {
+  return statSync(out, { throwIfNoEntry: false })?.isDirectory() === true ? join(out, `${hash}.json`) : out;
+}
+
 export async function init(options: NetworkOptions & { contract?: string; wasm?: string; out?: string }): Promise<number> {
   if ((options.contract === undefined) === (options.wasm === undefined)) {
     throw new UsageError("Give one source: --contract <id> or --wasm <file>.");
@@ -76,10 +82,11 @@ export async function init(options: NetworkOptions & { contract?: string; wasm?:
   if (options.out === undefined) {
     out(text.trimEnd());
   } else {
-    const name = pathName(options.out, "the value of --out");
-    if (existsSync(options.out)) throw new UsageError(`This file already exists: ${name}. Give a different name.`);
+    const file = outputPath(options.out, hash);
+    const name = pathName(file, "the value of --out");
+    if (existsSync(file)) throw new UsageError(`This file already exists: ${name}. Give a different name.`);
     try {
-      writeFileSync(options.out, text, { flag: "wx" });
+      writeFileSync(file, text, { flag: "wx" });
     } catch {
       throw new UsageError(`Cannot write the file: ${name}`);
     }
