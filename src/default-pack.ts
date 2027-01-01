@@ -58,7 +58,7 @@ export const DEFAULT_ENGLISH_PACK: PhrasePack = {
     "Withdraw from a prepaid account": {"title":"Withdraw from a prepaid account","sentence":"Withdraw {Amount (raw units)} raw units from prepaid account to {Recipient}"},
     "Authorize recurring charges": {"title":"Authorize recurring charges","sentence":"Allow recurring charges of {Amount (raw units)} raw units every {Period} for {Cycles} cycles from {Account}"},
     "Revoke recurring charges": {"title":"Revoke recurring charges","sentence":"Stop recurring charges for {Account}"},
-    "Set spending cap": {"title":"Set spending cap","sentence":"Set spending cap to {Cap (raw units)} raw units for {Account}"},
+    "Set daily spending cap": {"title":"Set daily spending cap","sentence":"Set spending cap to {Cap (raw units)} raw units per day for {Account}"},
     "Request prepaid account exit": {"title":"Request prepaid account exit","sentence":"Request withdrawal of {Amount (raw units)} raw units from prepaid account to {Recipient}"},
     "Deposit to a receiver ID": {"title":"Deposit to a receiver ID","sentence":"Deposit {Amount} from {From}"},
     "Withdraw deposited tokens": {"title":"Withdraw deposited tokens","sentence":"Withdraw {Amount} to {Recipient}"},

@@ -20,6 +20,6 @@
 - The English texts for a flash loan, a lending pool and backstop rewards are more exact, as in `readback-labels`.
 - `show` explains path payments and offers in three languages, and shows all actions of a lending pool call in the sentence.
 - An operation type that this version does not know shows its raw contents.
-- Added `--annotations` to `readback check` for GitHub Actions pull-request file annotations, added `wasm` and `annotations` inputs to `action.yml` for checking against locally built Wasm files, and added `docs/github-check.md`.
-- Added `readback --version` (`#16`), `labels` (and `--hash` `ledger`/`successful`) metadata in `show --json` (`#17`), folder target support for `init --out` (`#18`), plain-word account flags in three languages (`#19`), unlabelled function coverage reporting in `check` (`#20`), and `--network-passphrase` with `--rpc-url` (`#21`). If the Wasm is new, the check still names each function and argument that does not fit.
+- Added `--annotations` to `readback check` for GitHub Actions pull-request file annotations, added `wasm` and `annotations` inputs to `action.yml` for checking against locally built Wasm files, and added `docs/github-check.md`. If the Wasm is new, the check still names each function and argument that does not fit.
+- Added `readback --version` (`#16`), `labels` (and `--hash` `ledger`/`successful`) metadata in `show --json` (`#17`), folder target support for `init --out` (`#18`), plain-word account flags in three languages (`#19`), unlabelled function coverage reporting in `check` (`#20`), and `--network-passphrase` with `--rpc-url` (`#21`).
 - Simpler rules for contributors: one block of setup commands, and no change of `ROADMAP.md` in a pull request.

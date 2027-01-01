@@ -1,6 +1,6 @@
 // Tests for readback-cli issues #16 through #21.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SEP_COMMIT, wasmHash } from "stellar-readback";
@@ -156,7 +156,3 @@ describe("readback-cli issues #16-#21", () => {
     expect(withNetwork.stderr).toMatch(/not both/i);
   });
 });
-
-// Sanity check: keep unused import lint clean by reading package.json version once.
-const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
-expect(pkg.version).toBeTruthy();
