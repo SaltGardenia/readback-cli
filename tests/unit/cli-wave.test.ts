@@ -1,0 +1,100 @@
+// Tests for readback-cli issues #17, #20 and #21.
+import { join } from "node:path";
+import { wasmHash } from "stellar-readback";
+import { describe, expect, it } from "vitest";
+import {
+  addr, ALICE, APP, document, envelope, fnSpec, i128, invokeOp,
+} from "../../../readback-core/tests/helpers/build.ts";
+import { wasmWithSpec } from "../../../readback-core/tests/helpers/fake-ledger.ts";
+import { folder, readback } from "../helpers/cli.ts";
+import { serve } from "../helpers/server.ts";
+
+describe("readback-cli issues #17, #20 and #21", () => {
+  it("#20: check reports labelled function count, excludes __*, and reports offline unknown", async () => {
+    const wasm = wasmWithSpec([
+      fnSpec("__constructor", []),
+      fnSpec("deposit", [["from", "address"]]),
+      fnSpec("withdraw", [["from", "address"]]),
+      fnSpec("claim", [["from", "address"]]),
+    ]);
+    const hash = wasmHash(wasm);
+    const dir = folder({
+      "contract.wasm": wasm,
+      "label.json": document({ deposit: { intent: "Deposit", fields: [{ path: ["from"], label: "Account" }] } }, hash),
+    });
+
+    const textRun = await readback("check", join(dir, "label.json"), "--wasm", join(dir, "contract.wasm"));
+    expect(textRun.code).toBe(0);
+    expect(textRun.stdout).toContain("1 of 3 functions have labels");
+    expect(textRun.stdout).toContain("claim, withdraw");
+    expect(textRun.stdout).not.toContain("__constructor");
+
+    const jsonRun = await readback("check", join(dir, "label.json"), "--wasm", join(dir, "contract.wasm"), "--json");
+    expect(jsonRun.code).toBe(0);
+    const parsed = JSON.parse(jsonRun.stdout) as { files: { coverage: { labelled: number; total: number; unlabelled: string[] } }[] };
+    expect(parsed.files[0]?.coverage).toEqual({ labelled: 1, total: 3, unlabelled: ["claim", "withdraw"] });
+
+    const offlineRun = await readback("check", join(dir, "label.json"), "--offline");
+    expect(offlineRun.code).toBe(0);
+    expect(offlineRun.stdout).toMatch(/not known without a contract interface/i);
+  });
+
+  it("#17: show --json includes labels with status (draft or null) and --hash adds ledger/successful", async () => {
+    const wasm = wasmWithSpec([fnSpec("go", [["from", "address"], ["amount", "i128"]])]);
+    const { ledger, url } = await serve();
+    const hash = ledger.code(wasm);
+    ledger.instance(APP, { wasm: hash }, 100);
+    const tx = envelope([invokeOp({ contract: APP, fn: "go", args: [addr(ALICE), i128(5)] })], ALICE);
+
+    const noReviewDir = folder({
+      "d.json": document({ go: { intent: "Go", fields: [{ path: ["from"], label: "From" }] } }, hash),
+    });
+    const noReviewRun = await readback("show", tx, "--rpc-url", url, "--descriptors", noReviewDir, "--json");
+    expect(noReviewRun.code).toBe(0);
+    const noReviewJson = JSON.parse(noReviewRun.stdout) as { labels: Record<string, { status: string | null }> };
+    expect(noReviewJson.labels[hash]?.status).toBeNull();
+
+    const reviewDir = folder({
+      [`${hash}.json`]: JSON.stringify({
+        wasm_hash: hash,
+        name: "Demo contract",
+        contracts: [APP],
+        status: "draft",
+        source: { url: "https://example.com/repo" },
+      }),
+    });
+    const reviewRun = await readback("show", tx, "--rpc-url", url, "--descriptors", noReviewDir, "--reviews", reviewDir, "--json");
+    expect(reviewRun.code).toBe(0);
+    const reviewJson = JSON.parse(reviewRun.stdout) as { labels: Record<string, { name: string | null; status: string | null; source: string | null }> };
+    expect(reviewJson.labels[hash]).toEqual({ name: "Demo contract", status: "draft", source: "https://example.com/repo" });
+  });
+
+  it("#21: --network-passphrase works with --rpc-url and rejects invalid combinations", async () => {
+    const customPassphrase = "Standalone Network ; February 2017";
+    const { ledger, url } = await serve();
+    const originalReply = ledger.reply.bind(ledger);
+    ledger.reply = (req) =>
+      (req.method === "getNetwork"
+        ? { jsonrpc: "2.0", id: req.id, result: { passphrase: customPassphrase, protocolVersion: 25 } }
+        : originalReply(req));
+    const wasm = wasmWithSpec([fnSpec("ping", [])]);
+    const hash = ledger.code(wasm);
+    ledger.instance(APP, { wasm: hash }, 100);
+    const tx = envelope([invokeOp({ contract: APP, fn: "ping", args: [] })], ALICE);
+
+    const ok = await readback("show", tx, "--rpc-url", url, "--network-passphrase", customPassphrase);
+    expect(ok.code).toBe(0);
+
+    const mismatch = await readback("show", tx, "--rpc-url", url, "--network-passphrase", "Wrong Passphrase");
+    expect(mismatch.code).toBe(2);
+    expect(mismatch.stderr).toMatch(/Wrong Passphrase/);
+
+    const withoutUrl = await readback("show", tx, "--network-passphrase", customPassphrase);
+    expect(withoutUrl.code).toBe(2);
+    expect(withoutUrl.stderr).toMatch(/requires --rpc-url/i);
+
+    const withNetwork = await readback("show", tx, "--network", "testnet", "--rpc-url", url, "--network-passphrase", customPassphrase);
+    expect(withNetwork.code).toBe(2);
+    expect(withNetwork.stderr).toMatch(/not both/i);
+  });
+});

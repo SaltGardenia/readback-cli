@@ -28,6 +28,7 @@ Commands
 
 Options for all commands
   --network public|testnet   The default is public
+  --network-passphrase <text>  Use with --rpc-url for a local or other network
   --rpc-url <url>            Use a different RPC server
 
 Exit codes
@@ -35,7 +36,7 @@ Exit codes
   1  a check failed
   2  incorrect use, or a network error`;
 
-const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
+const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" }, "network-passphrase": { type: "string" } } as const;
 
 /** Stops before a text with a secret goes to a command. The message never repeats the text. */
 function refuseSecrets(args: readonly string[]): void {
