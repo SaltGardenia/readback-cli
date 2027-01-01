@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { callXdr, folder, GOOD, NO_SERVER, readback, ROOT } from "../helpers/cli.ts";
+import { callXdr, folder, GOOD, NO_SERVER, readback, readbackFrom, ROOT } from "../helpers/cli.ts";
 
 const CONTRACT = "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA";
 
@@ -43,6 +43,23 @@ describe("a network error: exit code 2", () => {
     const run = await readback(...args, "--rpc-url", NO_SERVER);
     expect(run.code).toBe(2);
     expect(run.stderr.trim()).not.toBe("");
+  });
+});
+
+describe("--version", () => {
+  it("gives exit code 0, the version of the package and the SEP commit", async () => {
+    const run = await readback("--version");
+    expect(run.code).toBe(0);
+    const { version } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
+    expect(run.stdout).toContain(`readback ${version}`);
+    expect(run.stdout).toMatch(/^SEP Contract Display Descriptors, commit [0-9a-f]{40}$/m);
+  });
+
+  it("works from another folder", async () => {
+    const dir = folder();
+    const run = await readbackFrom(dir, "--version");
+    expect(run.code).toBe(0);
+    expect(run.stdout).toMatch(/^readback \d+\.\d+\.\d+/m);
   });
 });
 

@@ -16,6 +16,7 @@
 - `show` says that an amount is 0 or the largest number, and that a time is in the past.
 - `show` says when an operation has a value that this version does not know.
 - `show` uses the full 24-intent English phrase pack by default when `--locale` is omitted (`CLI-16`).
+- `readback --version` prints the version of the command and the SEP commit it follows, from any folder.
 - `show` fetches the latest ledger (best-effort, for live transactions only) to show factual past / approximate duration notes beside `Expires (ledger)` fields and permission expiration ledgers in English, Spanish, and French (`CLI-19`).
 - The English texts for a flash loan, a lending pool and backstop rewards are more exact, as in `readback-labels`.
 - `show` explains path payments and offers in three languages, and shows all actions of a lending pool call in the sentence.

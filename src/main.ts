@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { ReadbackError } from "stellar-readback";
+import { readFileSync } from "node:fs";
+import { ReadbackError, SEP_COMMIT } from "stellar-readback";
 import { readArguments } from "./arguments.ts";
 import { check } from "./check.ts";
 import { init } from "./init.ts";
@@ -29,6 +30,7 @@ Commands
 Options for all commands
   --network public|testnet   The default is public
   --rpc-url <url>            Use a different RPC server
+  --version                  Print the version of readback and the SEP commit
 
 Exit codes
   0  correct
@@ -36,6 +38,9 @@ Exit codes
   2  incorrect use, or a network error`;
 
 const NETWORK = { network: { type: "string" }, "rpc-url": { type: "string" } } as const;
+
+/** The version of this command. It is read beside the built file, so the folder does not matter. */
+const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 /** Stops before a text with a secret goes to a command. The message never repeats the text. */
 function refuseSecrets(args: readonly string[]): void {
@@ -54,6 +59,10 @@ async function run(args: string[]): Promise<number> {
   const [command, ...rest] = args;
   if (command === "--help" || command === "-h" || command === "help" || rest.includes("--help")) {
     out(HELP);
+    return 0;
+  }
+  if (command === "--version" || rest.includes("--version")) {
+    out(`readback ${VERSION}`, `SEP Contract Display Descriptors, commit ${SEP_COMMIT}`);
     return 0;
   }
   switch (command) {
