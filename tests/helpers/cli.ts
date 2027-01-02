@@ -18,13 +18,15 @@ export const NO_SERVER = "http://127.0.0.1:1";
 export interface Run { code: number | null; stdout: string; stderr: string; all: string }
 
 export const readback = (...args: string[]): Promise<Run> => run(args);
+/** Runs the command in another folder, as a person does from wherever they are. */
+export const readbackFrom = (cwd: string, ...args: string[]): Promise<Run> => run(args, undefined, cwd);
 /** Gives the text to standard input, as a pipe does. */
 export const readbackPipe = (input: string, ...args: string[]): Promise<Run> => run(args, input);
 
-function run(args: string[], input?: string): Promise<Run> {
+function run(args: string[], input?: string, cwd?: string): Promise<Run> {
   if (!existsSync(MAIN)) throw new Error(`the command is not built: ${MAIN}`);
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [MAIN, ...args], { env: { PATH: process.env["PATH"], NO_COLOR: "1" }, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"], timeout: 25_000 });
+    const child = spawn(process.execPath, [MAIN, ...args], { cwd, env: { PATH: process.env["PATH"], NO_COLOR: "1" }, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"], timeout: 25_000 });
     child.stdin?.on("error", () => { /* the command can stop before it reads everything */ });
     child.stdin?.end(input);
     let stdout = "";
