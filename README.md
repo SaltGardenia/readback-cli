@@ -10,13 +10,13 @@ You do not need to know how Stellar stores its data. If you only want to read on
 
 ## Three commands
 
-**Make a first label file from a contract.** The tool reads the contract and makes a draft. Then you improve the words.
+**Make a first label file from a contract.** The tool reads the contract and makes a draft. Then you improve the words. Pass a file path or an existing folder to `--out` (a folder writes `<wasm hash>.json` without overwriting).
 
 ```sh
 readback init --contract CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH --out router.json
 ```
 
-**Check your label files.** The tool compares each name with the real contract. A spelling mistake is an error.
+**Check your label files.** The tool compares each name with the real contract or a locally built `--wasm` file, and reports how many contract functions have labels. A spelling mistake is an error. Add `--annotations` in GitHub Actions to place error annotations beside each file.
 
 ```sh
 readback check descriptors
@@ -60,7 +60,7 @@ readback show <transaction> --rpc-url http://localhost:8000/soroban/rpc --networ
 
 With `show --json`, the output includes a top-level `labels` object keyed by Wasm hash (`name`, `status`, and `source`; `status` is `null` when no review file exists). With `--hash --json`, it also includes top-level `ledger` and `successful` fields.
 
-`readback --help` shows all options. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
+`readback --help` shows all options, and `readback --version` prints the version and draft standard commit. The exit code is 0 for correct, 1 for a failed check, and 2 for incorrect use or a network error.
 
 ## Two rules
 
@@ -73,7 +73,7 @@ The package is not on npm yet. Build it from the source (see below), and then ru
 
 ## Check label files in GitHub Actions
 
-`action.yml` runs `readback check`. It gets the tool from npm, so it works only after the package is published.
+`action.yml` runs `readback check` with optional local `--wasm` and `--annotations` inputs. See [docs/github-check.md](docs/github-check.md) for the workflow guide and repository layout. The Action gets the CLI from npm, so live runs work only after the package is published.
 
 ## Status
 
