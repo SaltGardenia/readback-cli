@@ -12,8 +12,8 @@ import { clean, note, out, UsageError } from "./text.ts";
 const HELP = `Readback shows what a Stellar contract call does, in clear text.
 
 Commands
-  readback init --contract <id> [--out file]    Make a draft label file from a contract
-  readback init --wasm <file> [--out file]      Make a draft label file from a Wasm file
+  readback init --contract <id> [--out file|folder]   Make a draft label file from a contract
+  readback init --wasm <file> [--out file|folder]     Make a draft label file from a Wasm file
   readback check <files or folders>             Check label files
       --wasm <file>       Compare with the interface in this Wasm file
       --offline           Use no network. Check only the format of each file

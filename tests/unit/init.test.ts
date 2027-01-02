@@ -1,5 +1,5 @@
 // PRD R20: readback init
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { folder, readback, sha256, tokenWasm } from "../helpers/cli.ts";
@@ -43,6 +43,35 @@ it("with no --out, prints the draft and writes no file", async () => {
   expect(run.code).toBe(0);
   expect(JSON.parse(run.stdout)).toMatchObject({ version: 1 }); // the notice about auth goes to the standard error
   expect(existsSync(join(dir, "draft.json"))).toBe(false);
+});
+
+it("with --out a folder, writes <Wasm hash>.json inside it and prints the path", async () => {
+  const dir = folder({ "token.wasm": tokenWasm() });
+  const out = folder();
+  const run = await readback("init", "--wasm", join(dir, "token.wasm"), "--out", out);
+  expect(run.code).toBe(0);
+  const file = join(out, `${sha256(tokenWasm())}.json`);
+  expect(existsSync(file)).toBe(true);
+  // The message names where the draft went.
+  expect(run.all).toContain(sha256(tokenWasm()));
+  // The draft in the folder is a label file that check reads.
+  expect((await readback("check", file, "--wasm", join(dir, "token.wasm"))).code).toBe(0);
+});
+
+it("never changes a file that is already in the folder", async () => {
+  const dir = folder({ "token.wasm": tokenWasm() });
+  const out = folder();
+  const file = join(out, `${sha256(tokenWasm())}.json`);
+  writeFileSync(file, "keep me");
+  const run = await readback("init", "--wasm", join(dir, "token.wasm"), "--out", out);
+  expect(run.code).toBe(2);
+  expect(readFileSync(file, "utf8")).toBe("keep me");
+});
+
+it("--help says that --out can be a folder", async () => {
+  const run = await readback("--help");
+  expect(run.code).toBe(0);
+  expect(run.stdout).toContain("--out file|folder");
 });
 
 it("a Wasm with no contract interface is an error", async () => {
